@@ -885,6 +885,7 @@
       <div class="inline-actions" id="editionAdminControls" style="display:none;">
         <button class="btn btn-sm btn-phosphor" onclick="openEditionModal('create')"><i class="ri-add-line"></i> 新增期別</button>
         <button class="btn btn-sm" onclick="openEditionModal('rename')"><i class="ri-edit-line"></i> 重新命名</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteCurrentEdition()"><i class="ri-delete-bin-line"></i> 刪除期別</button>
       </div>
     </div>
 
@@ -1227,7 +1228,8 @@
             </div>
             <div class="form-group">
               <label class="form-label" for="payAmount">繳費金額（元）</label>
-              <input type="number" id="payAmount" class="form-input" min="0" required />
+              <select id="payAmountSelect" class="form-select" onchange="toggleCustomAmountInput('payAmountSelect', 'payAmount')"></select>
+              <input type="number" id="payAmount" class="form-input" style="margin-top:6px;" min="0" required />
             </div>
           </div>
           <div class="form-group" style="margin-bottom:12px;">
@@ -1283,7 +1285,8 @@
           <div class="form-grid">
             <div class="form-group">
               <label class="form-label" for="memberInstrument">樂器</label>
-              <input type="text" id="memberInstrument" class="form-input" required />
+              <select id="memberInstrument" class="form-select" required onchange="toggleCustomInstrumentInput('memberInstrument', 'memberInstrumentCustom')"></select>
+              <input type="text" id="memberInstrumentCustom" class="form-input" style="display:none; margin-top:6px;" placeholder="請輸入自訂樂器名稱" />
             </div>
             <div class="form-group">
               <label class="form-label" for="memberName">團員姓名</label>
@@ -1291,7 +1294,8 @@
             </div>
             <div class="form-group">
               <label class="form-label" for="memberDue">本期應繳團費（元）</label>
-              <input type="number" id="memberDue" class="form-input" min="0" value="0" required />
+              <select id="memberDueSelect" class="form-select" onchange="toggleCustomAmountInput('memberDueSelect', 'memberDue')"></select>
+              <input type="number" id="memberDue" class="form-input" style="margin-top:6px;" min="0" value="5600" required />
             </div>
             <div class="form-group">
               <label class="form-label" for="memberDiscount">家庭優惠</label>
@@ -1326,6 +1330,37 @@
           <input type="text" id="rosterSearchInput" class="form-input" style="max-width:220px; padding:7px 12px;" placeholder="搜尋樂器或姓名..." oninput="renderRosterTable()" />
         </div>
         <div id="rosterTableContainer"></div>
+      </div>
+    </section>
+
+    <!-- 分頁 6：選單管理（管理者專用，避免主畫面雜亂） -->
+    <section id="page-menus" class="tab-page">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="ri-list-settings-line"></i> 選單內容與排序管理</div>
+          <button class="btn btn-sm" onclick="resetMenuConfigToDefault()"><i class="ri-restart-line"></i> 恢復預設選單</button>
+        </div>
+        <p class="card-desc">全站共用的樂器選單、團費金額選單、假別與繳費方式皆在此集中維護，修改後會自動同步至各裝置。</p>
+
+        <div class="form-grid" style="margin-bottom:18px;">
+          <div class="form-group">
+            <label class="form-label" for="menuCategorySelect">選擇要編輯的選單類別</label>
+            <select id="menuCategorySelect" class="form-select" onchange="renderMenuManager()">
+              <option value="instruments">樂器選單</option>
+              <option value="amounts">金額選單（元）</option>
+              <option value="leaveTypes">假別選單</option>
+              <option value="paymentMethods">繳費方式選單</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="newMenuItemInput">新增選項</label>
+            <div class="inline-actions">
+              <input type="text" id="newMenuItemInput" class="form-input" style="flex:1;" placeholder="例如：低音豎笛 或 6000" onkeydown="if(event.key==='Enter'){event.preventDefault();addMenuOption();}" />
+              <button type="button" class="btn btn-primary" onclick="addMenuOption()"><i class="ri-add-line"></i> 新增</button>
+            </div>
+          </div>
+        </div>
+        <div id="menuManagerListContainer"></div>
       </div>
     </section>
   </div>
@@ -1411,7 +1446,8 @@
     url: "https://fdsnkxeggdfntaqdoltp.supabase.co",
     anonKey: "sb_publishable_Fgs-RxsWlqFhNoE6y8ubCQ_AkKlp0qo",
     tableName: "band_editions",
-    bucketName: "band-backups"
+    bucketName: "band-backups",
+    syncDebounceMs: 1200
     };
 
     const CONFIG = {
@@ -1463,6 +1499,8 @@
     }
 
     function saveStore() {
+      ensureMenuConfig();
+      store.updatedAt = new Date().toISOString();
       localStorage.setItem(CONFIG.storageKey, JSON.stringify(store));
       refreshAllUI();
       scheduleCloudSync();
@@ -1823,7 +1861,8 @@
           { id: "leave", label: t("navLeaveStaff"), icon: "ri-calendar-check-line" },
           { id: "teachers", label: t("navTeachers"), icon: "ri-time-line" },
           { id: "payments", label: t("navPaymentsStaff"), icon: "ri-wallet-3-line", badge: pendingPayCount },
-          { id: "roster", label: t("navRoster"), icon: "ri-team-line" }
+          { id: "roster", label: t("navRoster"), icon: "ri-team-line" },
+          ...(currentRole === "admin" ? [{ id: "menus", label: "選單管理", icon: "ri-list-settings-line" }] : [])
         ];
       }
 
@@ -1922,9 +1961,12 @@
       if (currentRole !== "admin") return;
       const db = getDB();
       const editId = document.getElementById("memberEditId").value;
+      const rawInst = document.getElementById("memberInstrument").value;
+      const customInst = (document.getElementById("memberInstrumentCustom").value || "").trim();
+      const finalInst = rawInst === "其他" ? (customInst || "其他") : rawInst;
       const payload = {
         id: editId || uid("mem"),
-        instrument: document.getElementById("memberInstrument").value.trim(),
+        instrument: finalInst,
         name: document.getElementById("memberName").value.trim(),
         feeDue: Number(document.getElementById("memberDue").value || 0),
         discountTag: document.getElementById("memberDiscount").value,
@@ -2497,7 +2539,7 @@
                     <td><span class="tag ${p.status === "已核對" ? "tag-paid" : p.status === "待核對" ? "tag-pending" : "tag-unpaid"}">${escapeHtml(p.status)}</span></td>
                     <td>
                       <div class="inline-actions">
-                        ${p.status !== "已核對" ? `<button class="btn btn-sm btn-phosphor" onclick="approvePayment('${p.id}')">核准</button>` : ""}
+                        ${p.status !== "已核對" ? `<button class="btn btn-sm btn-phosphor" onclick="approvePayment('${p.id}')">核准</button>` : `<button class="btn btn-sm" onclick="revokePaymentApproval('${p.id}')">取消核對</button>`}
                         ${p.status !== "異常退回" ? `<button class="btn btn-sm btn-danger" onclick="rejectPayment('${p.id}')">異常</button>` : ""}
                         <button class="btn btn-sm" onclick="editPayment('${p.id}')">編輯</button>
                         ${currentRole === "admin" ? `<button class="btn btn-sm btn-danger" onclick="deletePayment('${p.id}')">刪除</button>` : ""}
@@ -3012,11 +3054,18 @@
         if (error) throw error;
 
         if (Array.isArray(data) && data.length > 0) {
-          store.editions = data.map(row => ({
-            id: row.id,
-            name: row.name || "未命名期別",
-            data: row.data && typeof row.data === "object" ? row.data : createEmptyEditionData()
-          }));
+          const menuRow = data.find(r => r.id === "__menu_config__");
+          if (menuRow && menuRow.data && typeof menuRow.data === "object") {
+            store.menuConfig = Object.assign({}, DEFAULT_MENU_CONFIG, menuRow.data);
+          }
+          const editionRows = data.filter(r => r.id !== "__menu_config__");
+          if (editionRows.length > 0) {
+            store.editions = editionRows.map(row => ({
+              id: row.id,
+              name: row.name || "未命名期別",
+              data: row.data && typeof row.data === "object" ? row.data : createEmptyEditionData()
+            }));
+          }
           if (!store.editions.some(e => e.id === store.activeEditionId)) {
             store.activeEditionId = store.editions[0].id;
           }
@@ -3046,12 +3095,22 @@
       }
       setCloudStatus("上傳中...", "syncing");
       try {
-        const rows = store.editions.map(ed => ({
-          id: ed.id,
-          name: ed.name,
-          data: ed.data || createEmptyEditionData(),
-          updated_at: new Date().toISOString()
-        }));
+        ensureMenuConfig();
+        const nowIso = new Date().toISOString();
+        const rows = [
+          ...store.editions.map(ed => ({
+            id: ed.id,
+            name: ed.name,
+            data: ed.data || createEmptyEditionData(),
+            updated_at: nowIso
+          })),
+          {
+            id: "__menu_config__",
+            name: "系統共用選單設定",
+            data: store.menuConfig,
+            updated_at: nowIso
+          }
+        ];
         const { error } = await client
           .from(SUPABASE_CONFIG.tableName)
           .upsert(rows, { onConflict: "id" });
@@ -3185,11 +3244,209 @@
       }
     }
 
+
+    /* ================= 共用選單設定（同步至各裝置） ================= */
+    const DEFAULT_MENU_CONFIG = {
+      instruments: [
+        "長短笛", "豎笛", "薩克斯風", "小號", "法國號",
+        "長號", "上低音號", "低音號", "打擊", "其他"
+      ],
+      amounts: ["5600", "4500", "其他"],
+      leaveTypes: ["事假", "病假", "晚到", "早退"],
+      paymentMethods: ["銀行轉帳", "現金", "其他"]
+    };
+
+    function ensureMenuConfig() {
+      if (!store.menuConfig || typeof store.menuConfig !== "object") {
+        store.menuConfig = JSON.parse(JSON.stringify(DEFAULT_MENU_CONFIG));
+      }
+      ["instruments", "amounts", "leaveTypes", "paymentMethods"].forEach(k => {
+        if (!Array.isArray(store.menuConfig[k]) || !store.menuConfig[k].length) {
+          store.menuConfig[k] = [...DEFAULT_MENU_CONFIG[k]];
+        }
+      });
+      if (!store.updatedAt) store.updatedAt = new Date().toISOString();
+    }
+
+    function toggleCustomInstrumentInput(selectId, inputId) {
+      const sel = document.getElementById(selectId);
+      const inp = document.getElementById(inputId);
+      if (!sel || !inp) return;
+      const isOther = sel.value === "其他";
+      inp.style.display = isOther ? "block" : "none";
+      inp.required = isOther;
+      if (!isOther) inp.value = "";
+    }
+
+    function toggleCustomAmountInput(selectId, inputId) {
+      const sel = document.getElementById(selectId);
+      const inp = document.getElementById(inputId);
+      if (!sel || !inp) return;
+      if (sel.value === "其他") {
+        inp.focus();
+      } else if (sel.value !== "") {
+        inp.value = Number(sel.value) || 0;
+      }
+    }
+
+    function populateInstrumentMenuSelects() {
+      ensureMenuConfig();
+      const opts = store.menuConfig.instruments;
+      ["memberInstrument", "leaveInstrument", "queryLeaveInstrument", "payInstrument", "lookupPayInstrument"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        const withPlaceholder = (id === "memberInstrument") ? "" : `<option value="">請選擇樂器</option>`;
+        el.innerHTML = withPlaceholder + opts.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+        if (prev && opts.includes(prev)) el.value = prev;
+      });
+      toggleCustomInstrumentInput("memberInstrument", "memberInstrumentCustom");
+    }
+
+    function populateAmountAndFormMenus() {
+      ensureMenuConfig();
+      const amtOpts = store.menuConfig.amounts;
+      ["memberDueSelect", "payAmountSelect"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = `<option value="">快速帶入金額</option>` + amtOpts.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+        if (prev && amtOpts.includes(prev)) el.value = prev;
+      });
+
+      const lvType = document.getElementById("leaveType");
+      if (lvType) {
+        const prev = lvType.value;
+        lvType.innerHTML = store.menuConfig.leaveTypes.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+        if (prev && store.menuConfig.leaveTypes.includes(prev)) lvType.value = prev;
+      }
+
+      const payMethod = document.getElementById("payMethod");
+      if (payMethod) {
+        const prev = payMethod.value;
+        payMethod.innerHTML = store.menuConfig.paymentMethods.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+        if (prev && store.menuConfig.paymentMethods.includes(prev)) payMethod.value = prev;
+      }
+    }
+
+    function renderMenuManager() {
+      const box = document.getElementById("menuManagerListContainer");
+      const catEl = document.getElementById("menuCategorySelect");
+      if (!box || !catEl) return;
+      ensureMenuConfig();
+      const cat = catEl.value;
+      const list = store.menuConfig[cat] || [];
+      box.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th style="width:70px;">順序</th><th>選項內容</th><th style="width:230px;">操作</th></tr></thead>
+            <tbody>
+              ${list.map((item, idx) => `
+                <tr>
+                  <td class="mono">${idx + 1}</td>
+                  <td><strong>${escapeHtml(item)}</strong></td>
+                  <td>
+                    <div class="inline-actions">
+                      <button class="btn btn-sm" onclick="moveMenuOption('${cat}', ${idx}, -1)" ${idx === 0 ? "disabled" : ""}>上移</button>
+                      <button class="btn btn-sm" onclick="moveMenuOption('${cat}', ${idx}, 1)" ${idx === list.length - 1 ? "disabled" : ""}>下移</button>
+                      <button class="btn btn-sm" onclick="renameMenuOption('${cat}', ${idx})">編輯</button>
+                      <button class="btn btn-sm btn-danger" onclick="deleteMenuOption('${cat}', ${idx})">刪除</button>
+                    </div>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function addMenuOption() {
+      if (currentRole !== "admin") return;
+      const cat = document.getElementById("menuCategorySelect").value;
+      const inp = document.getElementById("newMenuItemInput");
+      const val = (inp.value || "").trim();
+      if (!val) return showToast("請輸入選項內容");
+      ensureMenuConfig();
+      if (store.menuConfig[cat].includes(val)) return showToast("選項已存在");
+      store.menuConfig[cat].push(val);
+      inp.value = "";
+      saveStore();
+      showToast("已新增選單項目");
+    }
+
+    function renameMenuOption(cat, idx) {
+      if (currentRole !== "admin") return;
+      const current = store.menuConfig[cat][idx];
+      const next = prompt("修改選項內容：", current);
+      if (next === null) return;
+      const val = next.trim();
+      if (!val) return showToast("內容不可為空");
+      store.menuConfig[cat][idx] = val;
+      saveStore();
+      showToast("已更新選單項目");
+    }
+
+    function moveMenuOption(cat, idx, delta) {
+      if (currentRole !== "admin") return;
+      const arr = store.menuConfig[cat];
+      const target = idx + delta;
+      if (target < 0 || target >= arr.length) return;
+      [arr[idx], arr[target]] = [arr[target], arr[idx]];
+      saveStore();
+    }
+
+    function deleteMenuOption(cat, idx) {
+      if (currentRole !== "admin") return;
+      if (!confirm("確定刪除此選單項目嗎？")) return;
+      store.menuConfig[cat].splice(idx, 1);
+      saveStore();
+      showToast("已刪除選單項目");
+    }
+
+    function resetMenuConfigToDefault() {
+      if (currentRole !== "admin") return;
+      if (!confirm("確定恢復所有選單為預設值嗎？")) return;
+      store.menuConfig = JSON.parse(JSON.stringify(DEFAULT_MENU_CONFIG));
+      saveStore();
+      showToast("已恢復預設選單");
+    }
+
+    function deleteCurrentEdition() {
+      if (currentRole !== "admin") return;
+      if (store.editions.length <= 1) return showToast("至少需保留一個期別");
+      const ed = getActiveEdition();
+      if (!confirm(`確定要刪除期別「${ed.name}」嗎？此動作會同步刪除雲端該期別資料。`)) return;
+      const deletedId = ed.id;
+      store.editions = store.editions.filter(e => e.id !== deletedId);
+      store.activeEditionId = store.editions[0].id;
+      saveStore();
+      if (isSupabaseConfigured()) {
+        const client = initSupabaseClient();
+        client.from(SUPABASE_CONFIG.tableName).delete().eq("id", deletedId).then(() => {
+          showToast("已刪除期別並同步雲端");
+        });
+      }
+    }
+
+    function revokePaymentApproval(id) {
+      if (currentRole === "member") return;
+      const p = getDB().payments.find(x => x.id === id);
+      if (!p) return;
+      p.status = "待核對";
+      p.rejectReason = "";
+      saveStore();
+      showToast("已取消核對，退回待核對狀態");
+    }
+
     function refreshAllUI() {
       renderEditionSelect();
       renderNavAndRoleHeader();
       renderOverview();
       ["leaveInstrument", "queryLeaveInstrument", "payInstrument", "lookupPayInstrument"].forEach(id => populateInstrumentSelect(id, true));
+      populateInstrumentMenuSelects();
+      populateAmountAndFormMenus();
+      renderMenuManager();
       renderRosterTable();
       renderLeaveQuery();
       renderAttendanceManager();
@@ -3206,6 +3463,13 @@
 
     window.addEventListener("resize", () => {
       requestAnimationFrame(updateNavSlider);
+    });
+
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && isSupabaseConfigured()) {
+        syncFromCloud(false);
+      }
     });
 
     loadStore();
