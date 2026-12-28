@@ -844,6 +844,10 @@
     }
 
   </style>
+
+  <!-- Supabase JS v2 (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 </head>
 <body>
 
@@ -861,6 +865,7 @@
         <button class="btn btn-sm lang-toggle-btn" id="langToggleBtn" onclick="toggleLanguage()" title="Switch Language / 切換中英文">
           <i class="ri-translate-2"></i> <span id="langLabel">EN</span>
         </button>
+        <span class="role-tag" id="cloudStatusTag" title="雲端同步狀態"><i class="ri-cloud-off-line"></i> 本機模式</span>
         <span class="role-tag" id="roleTag"><i class="ri-user-line"></i> 團員端</span>
         <button class="btn btn-sm" id="chiefSwitchBtn" onclick="openChiefLoginModal()">
           <i class="ri-eye-line"></i> 檢視端
@@ -981,6 +986,18 @@
             <input type="file" accept=".json" style="display:none;" onchange="importAllJSON(event)" />
           </label>
           <button class="btn btn-danger" onclick="clearCurrentEditionData()"><i class="ri-delete-bin-line"></i> 清空本期資料</button>
+        </div>
+        <div style="margin-top:14px; padding-top:14px; border-top:1px dashed var(--ink-charcoal);">
+          <div class="card-desc" style="margin-bottom:10px;">
+            <strong>Supabase 雲端備份與同步</strong>（需先在 <code>SUPABASE_CONFIG</code> 填入 URL 與 Anon Key）
+          </div>
+          <div class="inline-actions" style="margin-bottom:10px;">
+            <button class="btn btn-primary btn-sm" onclick="syncFromCloud(true)"><i class="ri-refresh-line"></i> 立即從雲端拉取</button>
+            <button class="btn btn-phosphor btn-sm" onclick="syncToCloud(true)"><i class="ri-upload-cloud-2-line"></i> 立即推送至雲端</button>
+            <button class="btn btn-sm" onclick="uploadBackupToStorage()"><i class="ri-folder-upload-line"></i> 上傳備份至 Storage</button>
+            <button class="btn btn-sm" onclick="refreshCloudBackupList()"><i class="ri-folder-download-line"></i> 重新整理雲端備份清單</button>
+          </div>
+          <div id="cloudBackupListContainer" class="helper-text">尚未載入雲端備份清單。</div>
         </div>
       </div>
     </section>
@@ -1384,6 +1401,20 @@
   <div class="toast" id="toastMsg"></div>
 
   <script>
+
+    /* =====================================================================
+       【Supabase 雲端設定區】
+       請填入你的 Supabase Project URL 與 Publishable / Anon Key。
+       若尚未填入，系統會自動退回純 localStorage 本機模式，不影響操作。
+       ===================================================================== */
+    const SUPABASE_CONFIG = {
+      url: "", // 例如: "https://xxxxxxxxxxxx.supabase.co"
+      anonKey: "", // 例如: "eyJhbGciOi..."
+      tableName: "band_editions",
+      bucketName: "band-backups",
+      syncDebounceMs: 600
+    };
+
     const CONFIG = {
       chiefPassword: "123456",
       adminPassword: "654321",
@@ -1435,6 +1466,7 @@
     function saveStore() {
       localStorage.setItem(CONFIG.storageKey, JSON.stringify(store));
       refreshAllUI();
+      scheduleCloudSync();
     }
 
     function getActiveEdition() {
@@ -1812,6 +1844,7 @@
       document.getElementById("staffExportCard").style.display = currentRole !== "member" ? "block" : "none";
       document.getElementById("adminImportCard").style.display = currentRole === "admin" ? "block" : "none";
       document.getElementById("adminBackupCard").style.display = currentRole === "admin" ? "block" : "none";
+      if (currentRole === "admin" && isSupabaseConfigured()) refreshCloudBackupList();
       document.getElementById("attendanceManagerCard").style.display = currentRole !== "member" ? "block" : "none";
       document.getElementById("adminSessionControls").style.display = currentRole === "admin" ? "flex" : "none";
       document.getElementById("teacherFormCard").style.display = currentRole === "admin" ? "block" : "none";
@@ -2923,6 +2956,236 @@
       window.print();
     }
 
+
+    /* ================= Supabase 雲端資料庫與 Storage 備份整合 ================= */
+    let supabaseClient = null;
+    let cloudSyncTimer = null;
+    let cloudStatusText = "本機模式";
+    let cloudConnected = false;
+
+    function isSupabaseConfigured() {
+      return Boolean(
+        SUPABASE_CONFIG.url &&
+        SUPABASE_CONFIG.anonKey &&
+        !SUPABASE_CONFIG.url.includes("xxxxxxxx") &&
+        window.supabase &&
+        typeof window.supabase.createClient === "function"
+      );
+    }
+
+    function initSupabaseClient() {
+      if (!isSupabaseConfigured()) {
+        cloudConnected = false;
+        setCloudStatus("本機模式", "off");
+        return null;
+      }
+      if (!supabaseClient) {
+        supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+      }
+      return supabaseClient;
+    }
+
+    function setCloudStatus(text, state = "off") {
+      cloudStatusText = text;
+      const el = document.getElementById("cloudStatusTag");
+      if (!el) return;
+      const iconMap = {
+        off: "ri-cloud-off-line",
+        syncing: "ri-loader-4-line",
+        ok: "ri-cloud-done-line",
+        err: "ri-error-warning-line"
+      };
+      el.innerHTML = `<i class="${iconMap[state] || "ri-cloud-off-line"}"></i> ${escapeHtml(text)}`;
+    }
+
+    async function syncFromCloud(showNotice = false) {
+      const client = initSupabaseClient();
+      if (!client) {
+        if (showNotice) showToast("尚未設定 Supabase URL / Anon Key，目前為本機模式");
+        return;
+      }
+      setCloudStatus("同步中...", "syncing");
+      try {
+        const { data, error } = await client
+          .from(SUPABASE_CONFIG.tableName)
+          .select("id, name, data, updated_at")
+          .order("id", { ascending: true });
+        if (error) throw error;
+
+        if (Array.isArray(data) && data.length > 0) {
+          store.editions = data.map(row => ({
+            id: row.id,
+            name: row.name || "未命名期別",
+            data: row.data && typeof row.data === "object" ? row.data : createEmptyEditionData()
+          }));
+          if (!store.editions.some(e => e.id === store.activeEditionId)) {
+            store.activeEditionId = store.editions[0].id;
+          }
+          localStorage.setItem(CONFIG.storageKey, JSON.stringify(store));
+          refreshAllUI();
+        } else if (showNotice) {
+          // 雲端尚無資料時，可選擇推送目前本機期別
+          await syncToCloud(false);
+        }
+        cloudConnected = true;
+        setCloudStatus("雲端已同步", "ok");
+        if (currentRole === "admin") refreshCloudBackupList();
+        if (showNotice) showToast("已從 Supabase 同步最新資料");
+      } catch (err) {
+        console.error("Supabase pull error:", err);
+        cloudConnected = false;
+        setCloudStatus("雲端離線", "err");
+        if (showNotice) showToast("雲端拉取失敗：" + (err.message || "請檢查權限與資料表"));
+      }
+    }
+
+    async function syncToCloud(showNotice = false) {
+      const client = initSupabaseClient();
+      if (!client) {
+        if (showNotice) showToast("尚未設定 Supabase URL / Anon Key");
+        return;
+      }
+      setCloudStatus("上傳中...", "syncing");
+      try {
+        const rows = store.editions.map(ed => ({
+          id: ed.id,
+          name: ed.name,
+          data: ed.data || createEmptyEditionData(),
+          updated_at: new Date().toISOString()
+        }));
+        const { error } = await client
+          .from(SUPABASE_CONFIG.tableName)
+          .upsert(rows, { onConflict: "id" });
+        if (error) throw error;
+        cloudConnected = true;
+        setCloudStatus("雲端已同步", "ok");
+        if (showNotice) showToast("已推送所有期別至 Supabase");
+      } catch (err) {
+        console.error("Supabase push error:", err);
+        cloudConnected = false;
+        setCloudStatus("同步失敗", "err");
+        if (showNotice) showToast("雲端推送失敗：" + (err.message || "請檢查 RLS 政策"));
+      }
+    }
+
+    function scheduleCloudSync() {
+      if (!isSupabaseConfigured()) return;
+      clearTimeout(cloudSyncTimer);
+      setCloudStatus("待同步", "syncing");
+      cloudSyncTimer = setTimeout(() => {
+        syncToCloud(false);
+      }, SUPABASE_CONFIG.syncDebounceMs);
+    }
+
+    async function uploadBackupToStorage() {
+      const client = initSupabaseClient();
+      if (!client) return showToast("請先設定 Supabase URL 與 Anon Key");
+      try {
+        const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+        const path = `backups/wind_band_backup_${stamp}.json`;
+        const blob = new Blob([JSON.stringify(store, null, 2)], { type: "application/json" });
+        const { error } = await client.storage
+          .from(SUPABASE_CONFIG.bucketName)
+          .upload(path, blob, { contentType: "application/json", upsert: false });
+        if (error) throw error;
+        showToast("已上傳備份至 Supabase Storage");
+        refreshCloudBackupList();
+      } catch (err) {
+        console.error("Storage upload error:", err);
+        showToast("Storage 上傳失敗：" + (err.message || "請確認 Bucket 與權限"));
+      }
+    }
+
+    async function refreshCloudBackupList() {
+      const box = document.getElementById("cloudBackupListContainer");
+      if (!box) return;
+      const client = initSupabaseClient();
+      if (!client) {
+        box.textContent = "尚未設定 Supabase，無法讀取雲端備份清單。";
+        return;
+      }
+      box.textContent = "正在載入雲端備份清單...";
+      try {
+        const { data, error } = await client.storage
+          .from(SUPABASE_CONFIG.bucketName)
+          .list("backups", { limit: 20, sortBy: { column: "created_at", order: "desc" } });
+        if (error) throw error;
+        const files = (data || []).filter(f => f.name && !f.name.endsWith("/"));
+        if (!files.length) {
+          box.textContent = "雲端 Storage 尚無備份檔案。";
+          return;
+        }
+        box.innerHTML = `
+          <div class="table-wrap" style="margin-top:6px;">
+            <table>
+              <thead><tr><th>備份檔名</th><th>建立時間</th><th>操作</th></tr></thead>
+              <tbody>
+                ${files.map(f => `
+                  <tr>
+                    <td class="mono">${escapeHtml(f.name)}</td>
+                    <td class="mono">${escapeHtml((f.created_at || "").slice(0, 19).replace("T", " "))}</td>
+                    <td>
+                      <div class="inline-actions">
+                        <button class="btn btn-sm" onclick="downloadCloudBackup('${escapeHtml(f.name)}')"><i class="ri-download-line"></i> 下載</button>
+                        <button class="btn btn-sm btn-phosphor" onclick="restoreCloudBackup('${escapeHtml(f.name)}')"><i class="ri-history-line"></i> 還原</button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } catch (err) {
+        console.error("Storage list error:", err);
+        box.textContent = "讀取備份清單失敗：" + (err.message || "請檢查 Bucket 是否存在");
+      }
+    }
+
+    async function downloadCloudBackup(fileName) {
+      const client = initSupabaseClient();
+      if (!client) return;
+      try {
+        const { data, error } = await client.storage
+          .from(SUPABASE_CONFIG.bucketName)
+          .download(`backups/${fileName}`);
+        if (error) throw error;
+        const url = URL.createObjectURL(data);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("已下載雲端備份檔");
+      } catch (err) {
+        showToast("下載失敗：" + (err.message || ""));
+      }
+    }
+
+    async function restoreCloudBackup(fileName) {
+      if (!confirm(`確定要以雲端備份「${fileName}」覆蓋目前所有期別資料嗎？`)) return;
+      const client = initSupabaseClient();
+      if (!client) return;
+      try {
+        const { data, error } = await client.storage
+          .from(SUPABASE_CONFIG.bucketName)
+          .download(`backups/${fileName}`);
+        if (error) throw error;
+        const text = await data.text();
+        const parsed = JSON.parse(text);
+        if (parsed && Array.isArray(parsed.editions) && parsed.editions.length) {
+          store = parsed;
+          saveStore();
+          await syncToCloud(false);
+          showToast("已還原雲端備份並同步");
+        } else {
+          showToast("備份檔格式不符");
+        }
+      } catch (err) {
+        showToast("還原失敗：" + (err.message || ""));
+      }
+    }
+
     function refreshAllUI() {
       renderEditionSelect();
       renderNavAndRoleHeader();
@@ -2950,6 +3213,8 @@
     applyLanguage();
     refreshAllUI();
     toggleLast5Required();
+    initSupabaseClient();
+    syncFromCloud(false);
   </script>
 </body>
 </html>
