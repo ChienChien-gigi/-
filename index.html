@@ -1,0 +1,2955 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>日耳曼之聲親子管樂團</title>
+  <!-- 文字風格：搭配復古數位與印刷感（IBM Plex Mono / Noto Sans TC 退回系統字體） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- 向量圖示庫 Remix Icon（嚴禁使用 Emoji） -->
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
+
+  <style>
+    /* =====================================================================
+       【視覺風格與色彩設定區】
+       參考新提供的插畫手法（image_50594f.png）：
+       - 復古 CRT 灰白與純白底色（#F7F8F7 / #FFFFFF）
+       - 銳利炭黑／深石板邊框與切角感（#24292A）
+       - 低飽和銀灰／冷藍綠塊面陰影（#B9C6C7 / #DCE4E4）
+       - 琥珀棕輪廓點綴（#9A6D47）
+       - 螢光磷光綠資料訊號點綴（#2E8B57 / #47B86A，維持可讀對比）
+       ===================================================================== */
+    :root {
+      --bg-canvas: #F7F8F7;
+      --bg-panel: #FFFFFF;
+      --bg-crt: #E8ECEC;
+      --bg-phosphor-soft: #E9F5EE;
+      --ink-charcoal: #24292A;
+      --ink-slate: #5A6466;
+      --shadow-silver: #B9C6C7;
+      --accent-amber: #9A6D47;
+      --accent-amber-soft: #F5ECE4;
+      --accent-phosphor: #2D7A4E;
+      --accent-clay: #9E4E47;
+      --accent-clay-soft: #F8ECEB;
+
+      --border-sharp: 1.5px solid #24292A;
+      --border-hair: 1px solid #C6CFD0;
+      --shadow-retro: 3px 3px 0px #B9C6C7;
+      --radius-panel: 4px;
+      --radius-pill: 999px;
+      --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      --font-mono: "IBM Plex Mono", "Noto Sans TC", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-canvas);
+      color: var(--ink-charcoal);
+      line-height: 1.65;
+      padding-bottom: 120px;
+      min-height: 100vh;
+      /*  subtle CRT scanline / drafting grid texture */
+      background-image:
+        linear-gradient(to right, rgba(36, 41, 42, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(36, 41, 42, 0.03) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      letter-spacing: 0.02em;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 940px;
+      margin: 0 auto;
+      padding: 20px 18px 44px;
+    }
+
+    /* ================= 頂部主機式標頭 ================= */
+    .top-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      background: var(--bg-panel);
+      border: var(--border-sharp);
+      border-radius: var(--radius-panel);
+      box-shadow: var(--shadow-retro);
+      margin-bottom: 18px;
+      position: relative;
+    }
+
+    .top-header::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--ink-charcoal) 0%, var(--accent-amber) 55%, var(--accent-phosphor) 100%);
+    }
+
+    .brand-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      background: var(--bg-crt);
+      border: var(--border-sharp);
+      border-radius: var(--radius-panel);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      color: var(--ink-charcoal);
+    }
+
+    .brand-title {
+      font-size: 1.24rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .brand-subtitle {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: var(--ink-slate);
+    }
+
+    .role-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .role-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border: var(--border-sharp);
+      border-radius: var(--radius-panel);
+      background: var(--bg-crt);
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    /* ================= 期別（音樂會場次）切換列 ================= */
+    .edition-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--bg-panel);
+      border: var(--border-sharp);
+      border-radius: var(--radius-panel);
+      margin-bottom: 18px;
+    }
+
+    .edition-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .edition-label {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--accent-amber);
+      text-transform: uppercase;
+    }
+
+    /* ================= 面板卡片 ================= */
+    .card {
+      background: var(--bg-panel);
+      border: var(--border-sharp);
+      border-radius: var(--radius-panel);
+      padding: 20px 22px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-retro);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px dashed var(--ink-charcoal);
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-desc {
+      font-size: 0.94rem;
+      color: var(--ink-slate);
+      margin-bottom: 14px;
+    }
+
+    /* ================= 按鈕（長輩友善加大＋復古線框） ================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      font-family: var(--font-sans);
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--ink-charcoal);
+      background: var(--bg-panel);
+      border: var(--border-sharp);
+      border-radius: var(--radius-panel);
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--bg-crt);
+    }
+
+    .btn:active {
+      transform: translate(1px, 1px);
+    }
+
+    .btn-primary {
+      background: var(--ink-charcoal);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: #384042;
+    }
+
+    .btn-phosphor {
+      background: var(--bg-phosphor-soft);
+      color: var(--accent-phosphor);
+      border-color: var(--accent-phosphor);
+    }
+
+    .btn-danger {
+      background: var(--accent-clay-soft);
+      color: var(--accent-clay);
+      border-color: var(--accent-clay);
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.86rem;
+    }
+
+    /* ================= 表單 ================= */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      padding: 10px 12px;
+      font-family: var(--font-sans);
+      font-size: 0.98rem;
+      color: var(--ink-charcoal);
+      background: var(--bg-canvas);
+      border: var(--border-sharp);
+      border-radius: var(--radius-panel);
+      outline: none;
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      background: #FFFFFF;
+      border-color: var(--accent-phosphor);
+      box-shadow: 0 0 0 2px var(--bg-phosphor-soft);
+    }
+
+    .form-textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    /* ================= 統計矩陣 ================= */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      border: var(--border-sharp);
+      border-radius: var(--radius-panel);
+      padding: 14px;
+      background: var(--bg-canvas);
+    }
+
+    .stat-box.crt { background: var(--bg-crt); }
+    .stat-box.phosphor { background: var(--bg-phosphor-soft); border-color: var(--accent-phosphor); }
+    .stat-box.amber { background: var(--accent-amber-soft); border-color: var(--accent-amber); }
+    .stat-box.clay { background: var(--accent-clay-soft); border-color: var(--accent-clay); }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--ink-slate);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 1.48rem;
+      font-weight: 700;
+    }
+
+    /* ================= 表格 ================= */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: var(--border-sharp);
+      border-radius: var(--radius-panel);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 580px;
+      background: var(--bg-panel);
+    }
+
+    th, td {
+      padding: 11px 13px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-hair);
+      font-size: 0.94rem;
+    }
+
+    th {
+      background: var(--bg-crt);
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    /* ================= 匯款資訊複製區塊 ================= */
+    .bank-info-box {
+      border: var(--border-sharp);
+      border-radius: var(--radius-panel);
+      background: var(--bg-canvas);
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+
+    .bank-info-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px dashed var(--border-hair);
+    }
+
+    .bank-info-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--ink-charcoal);
+    }
+
+    .bank-info-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bank-info-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-panel);
+      border: var(--border-hair);
+      border-radius: var(--radius-panel);
+    }
+
+    .bank-info-content {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .bank-info-label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--ink-slate);
+      min-width: 48px;
+    }
+
+    .bank-info-value {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink-charcoal);
+      word-break: break-all;
+    }
+
+
+    /* ================= 標籤 ================= */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border: 1px solid var(--ink-charcoal);
+      border-radius: var(--radius-panel);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+      background: var(--bg-crt);
+    }
+
+    .tag-paid { background: var(--bg-phosphor-soft); color: var(--accent-phosphor); border-color: var(--accent-phosphor); }
+    .tag-pending { background: var(--accent-amber-soft); color: var(--accent-amber); border-color: var(--accent-amber); }
+    .tag-unpaid { background: var(--accent-clay-soft); color: var(--accent-clay); border-color: var(--accent-clay); }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 18px;
+      border: 1px dashed var(--ink-slate);
+      border-radius: var(--radius-panel);
+      color: var(--ink-slate);
+      background: var(--bg-canvas);
+    }
+
+    .empty-state i {
+      font-size: 1.9rem;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .helper-text {
+      font-size: 0.86rem;
+      color: var(--ink-slate);
+      margin-top: 4px;
+    }
+
+    .inline-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .lookup-result {
+      border: var(--border-sharp);
+      border-radius: var(--radius-panel);
+      padding: 16px;
+      background: var(--bg-crt);
+      margin-top: 12px;
+    }
+
+    /* ================= 底部懸浮導航列 ================= */
+    .bottom-nav-wrapper {
+      position: fixed;
+      bottom: 16px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      padding: 0 14px;
+      z-index: 900;
+      pointer-events: none;
+    }
+
+    .bottom-nav {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(6px);
+      border: var(--border-sharp);
+      border-radius: var(--radius-panel);
+      padding: 6px 8px;
+      box-shadow: var(--shadow-retro);
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    .nav-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-width: 68px;
+      padding: 7px 11px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-panel);
+      background: transparent;
+      color: var(--ink-slate);
+      font-family: var(--font-sans);
+      font-size: 0.83rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .nav-btn i { font-size: 1.2rem; }
+
+    .bottom-nav {
+      position: relative;
+    }
+
+    .nav-slider {
+      position: absolute;
+      top: 6px;
+      left: 0;
+      height: calc(100% - 12px);
+      background: var(--bg-crt);
+      border: 1.5px solid var(--ink-charcoal);
+      border-radius: var(--radius-panel);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .nav-btn {
+      position: relative;
+      z-index: 1;
+      transition: color 0.2s ease, transform 0.15s ease;
+    }
+
+    .nav-btn.active {
+      background: transparent;
+      color: var(--ink-charcoal);
+      border-color: transparent;
+    }
+
+    .lang-toggle-btn {
+      font-family: var(--font-mono);
+      letter-spacing: 0.04em;
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: 3px;
+      right: 8px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 2px;
+      background: var(--accent-clay);
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ================= 右下角半透明「一鍵回最上」 ================= */
+    .back-to-top {
+      position: fixed;
+      right: 18px;
+      bottom: 94px;
+      width: 46px;
+      height: 46px;
+      border: var(--border-sharp);
+      border-radius: var(--radius-panel);
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(4px);
+      color: var(--ink-charcoal);
+      font-size: 1.3rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+      z-index: 950;
+    }
+
+    .back-to-top.show {
+      opacity: 0.82;
+      visibility: visible;
+    }
+
+    .back-to-top:hover {
+      opacity: 1;
+      background: var(--bg-crt);
+    }
+
+    /* ================= 最底部低調半透明「管理者 / 團長切換」小圖案 ================= */
+    .stealth-role-trigger {
+      position: fixed;
+      left: 14px;
+      bottom: 6px;
+      width: 28px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(36, 41, 42, 0.16);
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.35);
+      color: rgba(36, 41, 42, 0.35);
+      font-size: 0.82rem;
+      cursor: pointer;
+      z-index: 920;
+      transition: opacity 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .stealth-role-trigger:hover {
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink-charcoal);
+      border-color: var(--ink-charcoal);
+    }
+
+    /* ================= 彈跳視窗 ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(36, 41, 42, 0.42);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 450px;
+      background: var(--bg-panel);
+      border: var(--border-sharp);
+      border-radius: var(--radius-panel);
+      padding: 22px;
+      box-shadow: var(--shadow-retro);
+    }
+
+    .modal-title {
+      font-size: 1.14rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: var(--ink-charcoal);
+      color: #FFFFFF;
+      padding: 9px 18px;
+      border-radius: var(--radius-panel);
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 1100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .tab-page { display: none; }
+    .tab-page.active { display: block; }
+
+    /* ================= 團長／管理者 列印與匯出勾選面板 ================= */
+    .export-check-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .export-check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border: var(--border-sharp);
+      border-radius: var(--radius-panel);
+      background: var(--bg-canvas);
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.94rem;
+    }
+
+    .export-check-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--ink-charcoal);
+    }
+
+    .import-preview-box {
+      margin-top: 12px;
+      padding: 14px;
+      border: var(--border-sharp);
+      border-radius: var(--radius-panel);
+      background: var(--bg-crt);
+      font-size: 0.92rem;
+    }
+
+    /* ================= 列印專用版面（隱藏導航與按鈕，保留純淨報表與簽核欄） ================= */
+    #printReportArea {
+      display: none;
+    }
+
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        color: #000000 !important;
+      }
+      .container,
+      .bottom-nav-wrapper,
+      .stealth-role-trigger,
+      .back-to-top,
+      .modal-backdrop,
+      .toast {
+        display: none !important;
+      }
+      #printReportArea {
+        display: block !important;
+        padding: 12px 18px;
+        font-family: var(--font-sans);
+      }
+      .print-header {
+        border-bottom: 2px solid #000;
+        padding-bottom: 8px;
+        margin-bottom: 14px;
+      }
+      .print-header h1 {
+        font-size: 1.45rem;
+        margin-bottom: 4px;
+      }
+      .print-meta {
+        font-size: 0.88rem;
+        color: #333;
+      }
+      .print-section {
+        margin-bottom: 22px;
+        page-break-inside: avoid;
+      }
+      .print-section h2 {
+        font-size: 1.1rem;
+        border-left: 4px solid #000;
+        padding-left: 8px;
+        margin-bottom: 8px;
+      }
+      .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.86rem;
+        margin-bottom: 8px;
+      }
+      .print-table th, .print-table td {
+        border: 1px solid #333;
+        padding: 6px 8px;
+        text-align: left;
+      }
+      .print-table th {
+        background: #EAEAEA !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .print-signoff {
+        margin-top: 28px;
+        display: flex;
+        justify-content: space-between;
+        gap: 24px;
+        font-size: 0.92rem;
+      }
+      .print-sign-line {
+        flex: 1;
+        border-top: 1px solid #000;
+        padding-top: 6px;
+      }
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- 頂部標頭 -->
+    <header class="top-header">
+      <div class="brand-area">
+        <div class="brand-mark"><i class="ri-disc-line"></i></div>
+        <div>
+          <div class="brand-title">日耳曼之聲親子管樂團</div>
+        </div>
+      </div>
+
+      <div class="role-strip">
+        <button class="btn btn-sm lang-toggle-btn" id="langToggleBtn" onclick="toggleLanguage()" title="Switch Language / 切換中英文">
+          <i class="ri-translate-2"></i> <span id="langLabel">EN</span>
+        </button>
+        <span class="role-tag" id="roleTag"><i class="ri-user-line"></i> 團員端</span>
+        <button class="btn btn-sm" id="chiefSwitchBtn" onclick="openChiefLoginModal()">
+          <i class="ri-eye-line"></i> 檢視端
+        </button>
+        <button class="btn btn-sm" id="logoutBtn" style="display:none;" onclick="logoutRole()">
+          <i class="ri-logout-box-r-line"></i> 返回團員端
+        </button>
+      </div>
+    </header>
+
+    <!-- 期別（音樂會場次）切換列：每一期團員與資料完全獨立 -->
+    <div class="edition-bar">
+      <div class="edition-left">
+        <span class="edition-label"><i class="ri-album-line"></i> 音樂會期別</span>
+        <select id="editionSelect" class="form-select" style="width:auto; min-width:210px; padding:7px 12px;" onchange="switchEdition(this.value)"></select>
+      </div>
+      <div class="inline-actions" id="editionAdminControls" style="display:none;">
+        <button class="btn btn-sm btn-phosphor" onclick="openEditionModal('create')"><i class="ri-add-line"></i> 新增期別</button>
+        <button class="btn btn-sm" onclick="openEditionModal('rename')"><i class="ri-edit-line"></i> 重新命名</button>
+      </div>
+    </div>
+
+    <!-- 分頁 1：總覽（團長 / 管理者） -->
+    <section id="page-overview" class="tab-page">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="ri-bar-chart-box-line"></i> 本期即時總覽</div>
+          <span class="tag" id="overviewEditionBadge">期別未建立</span>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box crt">
+            <div class="stat-label">在團人數</div>
+            <div class="stat-value" id="statMemberCount">0</div>
+          </div>
+          <div class="stat-box phosphor">
+            <div class="stat-label">已核對團費</div>
+            <div class="stat-value" id="statPaidAmount">$0</div>
+          </div>
+          <div class="stat-box amber">
+            <div class="stat-label">待核對筆數</div>
+            <div class="stat-value" id="statPendingCount">0</div>
+          </div>
+          <div class="stat-box clay">
+            <div class="stat-label">尚未繳交差額</div>
+            <div class="stat-value" id="statUnpaidAmount">$0</div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">本期應繳總額</div>
+            <div class="stat-value" id="statTotalDue">$0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">團練場次數</div>
+            <div class="stat-value" id="statSessionCount">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">師資總時數</div>
+            <div class="stat-value" id="statTeacherHours">0 h</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 團長（檢視端）與管理者共用：四項指定報表勾選匯出與列印 -->
+      <div class="card" id="staffExportCard" style="display:none;">
+        <div class="card-header">
+          <div class="card-title"><i class="ri-printer-line"></i> 報表匯出與列印</div>
+        </div>
+        <p class="card-desc">請勾選要匯出試算表或列印項目：</p>
+        <div class="export-check-grid">
+          <label class="export-check-item"><input type="checkbox" id="chkExportPayments" checked /> 繳費核對明細</label>
+          <label class="export-check-item"><input type="checkbox" id="chkExportUnpaid" checked /> 未繳費名單</label>
+          <label class="export-check-item"><input type="checkbox" id="chkExportAttendance" checked /> 出缺席／請假彙整</label>
+          <label class="export-check-item"><input type="checkbox" id="chkExportTeachers" checked /> 師資時數總表</label>
+        </div>
+        <div class="inline-actions">
+          <button class="btn btn-primary" onclick="printSelectedReports()"><i class="ri-printer-line"></i> 列印勾選報表</button>
+          <button class="btn btn-phosphor" onclick="exportSelectedCSVs()"><i class="ri-file-excel-2-line"></i> 匯出勾選項目</button>
+        </div>
+      </div>
+
+      <!-- 管理者專用：試算表（CSV）自動解析匯入與預覽（資料不寫死，可隨時編輯） -->
+      <div class="card" id="adminImportCard" style="display:none;">
+        <div class="card-header">
+          <div class="card-title"><i class="ri-file-upload-line"></i> 匯入試算表資料</div>
+        </div>
+        <p class="card-desc">
+          可直接上傳先前的 CSV 檔案，系統會自動辨識並建立至本期資料庫，匯入後皆可自由編輯：
+        </p>
+        <div class="inline-actions">
+          <label class="btn btn-phosphor" style="cursor:pointer;">
+            <i class="ri-team-line"></i> 1. 匯入點名單
+            <input type="file" accept=".csv" style="display:none;" onchange="handleCsvFileUpload(event, 'attendance')" />
+          </label>
+          <label class="btn" style="cursor:pointer;">
+            <i class="ri-wallet-3-line"></i> 2. 匯入繳費紀錄
+            <input type="file" accept=".csv" style="display:none;" onchange="handleCsvFileUpload(event, 'payments')" />
+          </label>
+          <label class="btn" style="cursor:pointer;">
+            <i class="ri-time-line"></i> 3. 匯入教課紀錄
+            <input type="file" accept=".csv" style="display:none;" onchange="handleCsvFileUpload(event, 'teachers')" />
+          </label>
+        </div>
+        <div id="importPreviewContainer"></div>
+      </div>
+
+      <div class="card" id="adminBackupCard" style="display:none;">
+        <div class="card-header">
+          <div class="card-title"><i class="ri-database-2-line"></i> 期別資料輸出與備份</div>
+        </div>
+        <div class="inline-actions">
+          <button class="btn btn-phosphor" onclick="exportPaymentsCSV()"><i class="ri-file-excel-2-line"></i> 匯出本期繳費明細</button>
+          <button class="btn" onclick="exportAllJSON()"><i class="ri-download-2-line"></i> 備份全部期別</button>
+          <label class="btn" style="cursor:pointer;">
+            <i class="ri-upload-2-line"></i> 匯入備份檔
+            <input type="file" accept=".json" style="display:none;" onchange="importAllJSON(event)" />
+          </label>
+          <button class="btn btn-danger" onclick="clearCurrentEditionData()"><i class="ri-delete-bin-line"></i> 清空本期資料</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 分頁 2：請假與點名 -->
+    <section id="page-leave" class="tab-page">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="ri-calendar-close-line"></i> 線上請假單</div>
+          <span class="tag">隨時可更改</span>
+        </div>
+        <p class="card-desc">請先選擇樂器與姓名，填寫需要請假的日期與原因。</p>
+        <form id="leaveForm" onsubmit="submitLeaveForm(event)">
+          <input type="hidden" id="leaveEditId" value="" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="leaveInstrument">樂器</label>
+              <select id="leaveInstrument" class="form-select" required onchange="populateMemberSelect('leaveInstrument', 'leaveMember')"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="leaveMember">姓名</label>
+              <select id="leaveMember" class="form-select" required></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="leaveDate">請假日期</label>
+              <input type="date" id="leaveDate" class="form-input" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="leaveType">假別</label>
+              <select id="leaveType" class="form-select" required>
+                <option value="事假">事假</option>
+                <option value="病假">病假</option>
+                <option value="晚到">晚到</option>
+                <option value="早退">早退</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label" for="leaveReason">原因（選填）</label>
+            <input type="text" id="leaveReason" class="form-input" placeholder="例如：家中有事、學校考試" />
+          </div>
+          <div class="inline-actions">
+            <button type="submit" class="btn btn-primary" id="leaveSubmitBtn"><i class="ri-send-plane-line"></i> 送出請假單</button>
+            <button type="button" class="btn" id="leaveCancelEditBtn" style="display:none;" onclick="resetLeaveForm()">取消修改</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="ri-search-line"></i> 查詢與更改我的請假紀錄</div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="queryLeaveInstrument">樂器</label>
+            <select id="queryLeaveInstrument" class="form-select" onchange="populateMemberSelect('queryLeaveInstrument', 'queryLeaveMember'); renderLeaveQuery();"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="queryLeaveMember">姓名</label>
+            <select id="queryLeaveMember" class="form-select" onchange="renderLeaveQuery();"></select>
+          </div>
+        </div>
+        <div id="leaveQueryResult"></div>
+      </div>
+
+      <div class="card" id="attendanceManagerCard" style="display:none;">
+        <div class="card-header">
+          <div class="card-title"><i class="ri-checkbox-multiple-line"></i> 團練日期與點名</div>
+          <div class="inline-actions" id="adminSessionControls">
+            <input type="date" id="newSessionDate" class="form-input" style="width:auto; padding:6px 10px;" />
+            <select id="newSessionType" class="form-select" style="width:auto; padding:6px 10px;">
+              <option value="大團練">大團練</option>
+              <option value="分部課">分部課</option>
+              <option value="加練">加練</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="addSession()"><i class="ri-add-line"></i> 新增日期</button>
+          </div>
+        </div>
+        <div id="attendanceListContainer"></div>
+      </div>
+    </section>
+
+    <!-- 分頁 3：師資時數（團長 / 管理者） -->
+    <section id="page-teachers" class="tab-page">
+      <div class="card" id="teacherFormCard" style="display:none;">
+        <div class="card-header">
+          <div class="card-title"><i class="ri-add-circle-line"></i> 新增指揮 / 分部老師上課紀錄</div>
+        </div>
+        <form id="teacherForm" onsubmit="submitTeacherLog(event)">
+          <input type="hidden" id="teacherEditId" value="" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="teacherDate">日期</label>
+              <input type="date" id="teacherDate" class="form-input" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="teacherRole">身分別</label>
+              <select id="teacherRole" class="form-select" required>
+                <option value="指揮">指揮</option>
+                <option value="分部老師">分部老師</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="teacherName">老師姓名</label>
+              <input type="text" id="teacherName" class="form-input" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="teacherSection">負責分部（選填）</label>
+              <input type="text" id="teacherSection" class="form-input" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="teacherHours">時數（小時）</label>
+              <input type="number" id="teacherHours" class="form-input" step="0.5" min="0.5" required />
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label" for="teacherContent">上課內容與曲目進度</label>
+            <textarea id="teacherContent" class="form-textarea" required></textarea>
+          </div>
+          <div class="inline-actions">
+            <button type="submit" class="btn btn-primary" id="teacherSubmitBtn"><i class="ri-save-line"></i> 儲存紀錄</button>
+            <button type="button" class="btn" id="teacherCancelEditBtn" style="display:none;" onclick="resetTeacherForm()">取消編輯</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="ri-time-line"></i> 師資時數與內容總表</div>
+          <span class="tag" id="teacherTotalHoursBadge">總計 0 小時</span>
+        </div>
+        <div id="teacherTableContainer"></div>
+      </div>
+    </section>
+
+    <!-- 分頁 4：繳費系統 -->
+    <section id="page-payments" class="tab-page">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="ri-search-eye-line"></i> 查詢是否已繳交團費</div>
+          <span class="tag">樂器 + 姓名</span>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="lookupPayInstrument">樂器</label>
+            <select id="lookupPayInstrument" class="form-select" onchange="populateMemberSelect('lookupPayInstrument', 'lookupPayMember'); renderPaymentLookup();"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="lookupPayMember">姓名</label>
+            <select id="lookupPayMember" class="form-select" onchange="renderPaymentLookup();"></select>
+          </div>
+        </div>
+        <div id="paymentLookupResult"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="ri-wallet-3-line"></i> 團費繳費回報單</div>
+          <span class="tag">團長核對</span>
+        </div>
+      
+      <!-- 匯款轉帳資訊（可單項或一鍵複製） -->
+        <div class="bank-info-box">
+          <div class="bank-info-header">
+            <div class="bank-info-title"><i class="ri-bank-line"></i> 匯款轉帳資訊</div>
+            <button type="button" class="btn btn-sm btn-phosphor" onclick="copyText('銀行：（006）合作金庫銀行 新泰分行&#10;戶名：欣響室內管樂團&#10;帳號：5366717543249', '已複製完整匯款資訊')">
+              <i class="ri-file-copy-line"></i> 複製全部
+            </button>
+          </div>
+          <div class="bank-info-list">
+            <div class="bank-info-row">
+              <div class="bank-info-content">
+                <span class="bank-info-label">銀行</span>
+                <span class="bank-info-value">（006）合作金庫銀行 新泰分行</span>
+              </div>
+              <button type="button" class="btn btn-sm" onclick="copyText('006', '已複製銀行代碼：006')">
+                <i class="ri-file-copy-line"></i> 複製代碼
+              </button>
+            </div>
+            <div class="bank-info-row">
+              <div class="bank-info-content">
+                <span class="bank-info-label">戶名</span>
+                <span class="bank-info-value">欣響室內管樂團</span>
+              </div>
+              <button type="button" class="btn btn-sm" onclick="copyText('欣響室內管樂團', '已複製戶名')">
+                <i class="ri-file-copy-line"></i> 複製戶名
+              </button>
+            </div>
+            <div class="bank-info-row">
+              <div class="bank-info-content">
+                <span class="bank-info-label">帳號</span>
+                <span class="bank-info-value mono">5366717543249</span>
+              </div>
+              <button type="button" class="btn btn-sm btn-primary" onclick="copyText('5366717543249', '已複製帳號：5366717543249')">
+                <i class="ri-file-copy-line"></i> 複製帳號
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <form id="paymentForm" onsubmit="submitPaymentForm(event)">
+          <input type="hidden" id="payEditId" value="" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="payInstrument">樂器</label>
+              <select id="payInstrument" class="form-select" required onchange="populateMemberSelect('payInstrument', 'payMember'); autoFillExpectedFee();"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="payMember">姓名</label>
+              <select id="payMember" class="form-select" required onchange="autoFillExpectedFee();"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="payDate">繳費日期</label>
+              <input type="date" id="payDate" class="form-input" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="payMethod">繳費方式</label>
+              <select id="payMethod" class="form-select" required onchange="toggleLast5Required()">
+                <option value="銀行轉帳">銀行轉帳</option>
+                <option value="現金">現金</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="payLast5">轉帳帳號後五碼</label>
+              <input type="text" id="payLast5" class="form-input" maxlength="5" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="payAmount">繳費金額（元）</label>
+              <input type="number" id="payAmount" class="form-input" min="0" required />
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label" for="payNote">備註（如家庭合併匯款說明）</label>
+            <input type="text" id="payNote" class="form-input" />
+          </div>
+          <div class="inline-actions">
+            <button type="submit" class="btn btn-primary" id="paySubmitBtn"><i class="ri-check-line"></i> 送出繳費回報</button>
+            <button type="button" class="btn" id="payCancelEditBtn" style="display:none;" onclick="resetPaymentForm()">取消修改</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card" id="paymentAdminCard" style="display:none;">
+        <div class="card-header">
+          <div class="card-title"><i class="ri-file-list-3-line"></i> 繳費查帳與核對總表</div>
+          <div class="inline-actions">
+            <button class="btn btn-sm btn-phosphor" onclick="exportPaymentsCSV()"><i class="ri-download-line"></i> 輸出明細 CSV</button>
+            <button class="btn btn-sm" onclick="copyUnpaidSummary()"><i class="ri-file-copy-line"></i> 複製未繳名單</button>
+          </div>
+        </div>
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="form-group">
+            <label class="form-label" for="filterPayKeyword">關鍵字（姓名 / 樂器 / 後五碼）</label>
+            <input type="text" id="filterPayKeyword" class="form-input" oninput="renderPaymentAdminTable()" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="filterPayDate">指定繳費日期</label>
+            <input type="date" id="filterPayDate" class="form-input" onchange="renderPaymentAdminTable()" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="filterPayStatus">核對狀態</label>
+            <select id="filterPayStatus" class="form-select" onchange="renderPaymentAdminTable()">
+              <option value="all">全部狀態</option>
+              <option value="待核對">待核對</option>
+              <option value="已核對">已核對完成</option>
+              <option value="異常退回">異常退回</option>
+            </select>
+          </div>
+        </div>
+        <div id="paymentAdminTableContainer"></div>
+      </div>
+    </section>
+
+    <!-- 分頁 5：團員名冊 -->
+    <section id="page-roster" class="tab-page">
+      <div class="card" id="rosterAdminFormCard" style="display:none;">
+        <div class="card-header">
+          <div class="card-title"><i class="ri-user-add-line"></i> 新增 / 編輯本期團員</div>
+        </div>
+        <form id="memberForm" onsubmit="submitMemberForm(event)">
+          <input type="hidden" id="memberEditId" value="" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="memberInstrument">樂器</label>
+              <input type="text" id="memberInstrument" class="form-input" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="memberName">團員姓名</label>
+              <input type="text" id="memberName" class="form-input" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="memberDue">本期應繳團費（元）</label>
+              <input type="number" id="memberDue" class="form-input" min="0" value="0" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="memberDiscount">家庭優惠</label>
+              <select id="memberDiscount" class="form-select">
+                <option value="無">一般（無優惠）</option>
+                <option value="家庭優惠">直系家人第二人含以上優惠</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="memberStatus">狀態</label>
+              <select id="memberStatus" class="form-select">
+                <option value="在團">在團</option>
+                <option value="留停">留停</option>
+                <option value="退團">退團</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="memberNote">家庭關聯 / 備註</label>
+              <input type="text" id="memberNote" class="form-input" />
+            </div>
+          </div>
+          <div class="inline-actions">
+            <button type="submit" class="btn btn-primary" id="memberSubmitBtn"><i class="ri-save-line"></i> 儲存團員</button>
+            <button type="button" class="btn" id="memberCancelEditBtn" style="display:none;" onclick="resetMemberForm()">取消編輯</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="ri-team-line"></i> 本期團員名冊</div>
+          <input type="text" id="rosterSearchInput" class="form-input" style="max-width:220px; padding:7px 12px;" placeholder="搜尋樂器或姓名..." oninput="renderRosterTable()" />
+        </div>
+        <div id="rosterTableContainer"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 底部懸浮導航列 -->
+  <div class="bottom-nav-wrapper">
+    <nav class="bottom-nav" id="floatingNav"></nav>
+  </div>
+
+  <!-- 最底部低調半透明切換小圖案（團長 / 管理者） -->
+  <button class="stealth-role-trigger" id="stealthRoleBtn" title="切換身分" onclick="handleStealthRoleClick()">
+    <i class="ri-terminal-box-line"></i>
+  </button>
+
+  <!-- 右下角半透明一鍵回最上 -->
+  <button class="back-to-top" id="backToTopBtn" title="回到最上方" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+    <i class="ri-arrow-up-line"></i>
+  </button>
+
+  <!-- 管理者登入彈窗（由最底部半透明小圖案觸發） -->
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal-box">
+      <div class="modal-title"><i class="ri-shield-user-line"></i> 管理者端登入</div>
+      <p class="card-desc" style="margin-bottom:10px;">
+        請輸入管理者密碼
+      </p>
+      <div class="form-group">
+        <label class="form-label" for="loginPasswordInput">管理者密碼</label>
+        <input type="password" id="loginPasswordInput" class="form-input" onkeydown="if(event.key==='Enter') confirmAdminLogin()" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeLoginModal()">取消</button>
+        <button class="btn btn-primary" onclick="confirmAdminLogin()">確認登入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 團長（檢視端）登入彈窗 -->
+  <div class="modal-backdrop" id="chiefLoginModal">
+    <div class="modal-box">
+      <div class="modal-title"><i class="ri-eye-line"></i> 檢視端登入</div>
+      <p class="card-desc" style="margin-bottom:10px;">
+        請輸入檢視端密碼以查閱總覽、師資時數、點名與核對匯款。
+      </p>
+      <div class="form-group">
+        <label class="form-label" for="chiefPasswordInput">檢視端密碼</label>
+        <input type="password" id="chiefPasswordInput" class="form-input" onkeydown="if(event.key==='Enter') confirmChiefLogin()" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeChiefLoginModal()">取消</button>
+        <button class="btn btn-primary" onclick="confirmChiefLogin()">確認切換</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 期別新增 / 重新命名彈窗 -->
+  <div class="modal-backdrop" id="editionModal">
+    <div class="modal-box">
+      <div class="modal-title" id="editionModalTitle">新增音樂會期別</div>
+      <div class="form-group">
+        <label class="form-label" for="editionNameInput">期別名稱</label>
+        <input type="text" id="editionNameInput" class="form-input" placeholder="例如：2027 夏季音樂會" onkeydown="if(event.key==='Enter') confirmEditionModal()" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeEditionModal()">取消</button>
+        <button class="btn btn-primary" onclick="confirmEditionModal()">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="printReportArea"></div>
+
+  <div class="toast" id="toastMsg"></div>
+
+  <script>
+    const CONFIG = {
+      chiefPassword: "123456",
+      adminPassword: "654321",
+      storageKey: "german_sound_editions_v5"
+    };
+
+    function createEmptyEditionData() {
+      return {
+        members: [],
+        sessions: [],
+        leaves: [],
+        teacherLogs: [],
+        payments: []
+      };
+    }
+
+    // 多期別結構（預設僅建立 1 個空白期別容器，不預塞任何假資料）
+    let store = {
+      activeEditionId: "",
+      editions: [] // { id, name, data: { members, sessions, leaves, teacherLogs, payments } }
+    };
+
+    let currentRole = "member"; // 'member' | 'chief' | 'admin'
+    let activeTab = "leave";
+    let editionModalMode = "create";
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(CONFIG.storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.editions)) {
+            store = parsed;
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      if (!store.editions.length) {
+        const defaultId = "ed_" + Date.now();
+        store.editions = [{ id: defaultId, name: "第 1 期（尚未命名）", data: createEmptyEditionData() }];
+        store.activeEditionId = defaultId;
+      }
+      if (!store.editions.some(e => e.id === store.activeEditionId)) {
+        store.activeEditionId = store.editions[0].id;
+      }
+    }
+
+    function saveStore() {
+      localStorage.setItem(CONFIG.storageKey, JSON.stringify(store));
+      refreshAllUI();
+    }
+
+    function getActiveEdition() {
+      return store.editions.find(e => e.id === store.activeEditionId) || store.editions[0];
+    }
+
+    function getDB() {
+      const ed = getActiveEdition();
+      if (!ed.data) ed.data = createEmptyEditionData();
+      return ed.data;
+    }
+
+    function uid(prefix = "id") {
+      return prefix + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    /* ================= 中英文切換（預設全中文） ================= */
+    let currentLang = "zh"; // 'zh' | 'en'
+
+    const I18N = {
+      zh: {
+        docTitle: "日耳曼之聲親子管樂團",
+        brandTitle: "日耳曼之聲親子管樂團",
+        langBtn: "英文",
+        chiefSwitch: "團長檢視",
+        logoutBtn: "返回團員端",
+        memberTag: "團員端",
+        memberSub: "團員模式｜免登入瀏覽與填寫",
+        adminTag: "管理者端",
+        adminSub: "管理者模式｜完整編輯與多期別管理",
+        chiefTag: "團長（檢視端）",
+        chiefSub: "團長檢視模式｜核對匯款、匯出與列印",
+        editionLabel: "音樂會期別",
+        addEdition: "新增期別",
+        renameEdition: "重新命名",
+        navOverview: "總覽",
+        navLeaveMember: "請假系統",
+        navLeaveStaff: "點名/請假",
+        navTeachers: "師資時數",
+        navPaymentsMember: "繳費系統",
+        navPaymentsStaff: "繳費核對",
+        navRoster: "團員名冊",
+        overviewTitle: "本期即時總覽",
+        lblMembers: "在團人數",
+        lblPaid: "已核對團費",
+        lblPending: "待核對筆數",
+        lblUnpaid: "尚未繳交差額",
+        lblDue: "本期應繳總額",
+        lblSessions: "團練場次數",
+        lblHours: "師資總時數",
+        backupTitle: "期別資料輸出與備份",
+        exportCsv: "匯出本期繳費明細 CSV",
+        exportJson: "備份全部期別 (JSON)",
+        importJson: "匯入備份檔",
+        clearEdition: "清空本期資料",
+        leaveFormTitle: "線上請假單",
+        leaveBadge: "免登入・隨時可改",
+        leaveDesc: "請先選擇樂器與姓名，填寫需要請假的日期與原因。",
+        leaveSubmit: "送出請假單",
+        leaveQueryTitle: "查詢與更改我的請假紀錄",
+        rosterTitle: "本期團員名冊",
+        rosterSearchPlaceholder: "搜尋樂器或姓名...",
+        adminModalTitle: "管理者端登入",
+        adminModalDesc: "請輸入管理者密碼以開啟完整編輯與多期別管理。",
+        adminModalLabel: "管理者密碼",
+        chiefModalTitle: "團長檢視端登入",
+        chiefModalDesc: "請輸入團長檢視端密碼以查閱總覽、師資時數、點名與核對匯款。",
+        chiefModalLabel: "檢視端密碼",
+        cancel: "取消",
+        confirmLogin: "確認登入",
+        confirmSwitch: "確認切換"
+      },
+      en: {
+        docTitle: "German Sound Family Wind Band",
+        brandTitle: "German Sound Family Wind Band",
+        langBtn: "中文",
+        chiefSwitch: "Chief View",
+        logoutBtn: "Member View",
+        memberTag: "Member",
+        memberSub: "MODE: MEMBER / Open Access & Forms",
+        adminTag: "Admin",
+        adminSub: "MODE: ADMIN / Full Edit & Editions",
+        chiefTag: "Chief (View)",
+        chiefSub: "MODE: CHIEF VIEW / Audit & Review",
+        editionLabel: "Concert Edition",
+        addEdition: "New Edition",
+        renameEdition: "Rename",
+        navOverview: "Overview",
+        navLeaveMember: "Leave",
+        navLeaveStaff: "Attendance",
+        navTeachers: "Faculty Hrs",
+        navPaymentsMember: "Payments",
+        navPaymentsStaff: "Audit Pay",
+        navRoster: "Roster",
+        overviewTitle: "Edition Overview",
+        lblMembers: "在團人數",
+        lblPaid: "已核對團費",
+        lblPending: "待核對筆數",
+        lblUnpaid: "尚未繳交差額",
+        lblDue: "本期應繳總額",
+        lblSessions: "團練場次數",
+        lblHours: "師資總時數",
+        backupTitle: "Export & Backup",
+        exportCsv: "Export Payments CSV",
+        exportJson: "Backup All (JSON)",
+        importJson: "Import Backup",
+        clearEdition: "Clear Edition",
+        leaveFormTitle: "Leave Request",
+        leaveBadge: "No Login Required",
+        leaveDesc: "Select instrument and name, then enter the date and reason.",
+        leaveSubmit: "Submit Leave",
+        leaveQueryTitle: "My Leave Records",
+        rosterTitle: "Member Roster",
+        rosterSearchPlaceholder: "Search instrument or name...",
+        adminModalTitle: "Admin Login",
+        adminModalDesc: "Enter admin password to unlock full editing and edition management.",
+        adminModalLabel: "Admin Password",
+        chiefModalTitle: "Chief View Login",
+        chiefModalDesc: "Enter chief view password to inspect overview, faculty hours, attendance, and payments.",
+        chiefModalLabel: "View Password",
+        cancel: "Cancel",
+        confirmLogin: "Sign In",
+        confirmSwitch: "Switch"
+      }
+    };
+
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.zh[key] || key;
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === "zh" ? "en" : "zh";
+      applyLanguage();
+      refreshAllUI();
+      showToast(currentLang === "en" ? "ENGLISH" : "繁體中文");
+    }
+
+    function applyLanguage() {
+      document.documentElement.lang = currentLang === "en" ? "en" : "zh-Hant";
+      document.title = t("docTitle");
+      document.querySelector(".brand-title").textContent = t("brandTitle");
+      document.getElementById("langLabel").textContent = t("langBtn");
+      document.getElementById("chiefSwitchBtn").innerHTML = `<i class="ri-eye-line"></i> ${t("chiefSwitch")}`;
+      document.getElementById("logoutBtn").innerHTML = `<i class="ri-logout-box-r-line"></i> ${t("logoutBtn")}`;
+      document.querySelector(".edition-label").innerHTML = `<i class="ri-album-line"></i> ${t("editionLabel")}`;
+
+      const edBtns = document.querySelectorAll("#editionAdminControls button");
+      if (edBtns[0]) edBtns[0].innerHTML = `<i class="ri-add-line"></i> ${t("addEdition")}`;
+      if (edBtns[1]) edBtns[1].innerHTML = `<i class="ri-edit-line"></i> ${t("renameEdition")}`;
+
+      const ovTitle = document.querySelector("#page-overview .card-title");
+      if (ovTitle) ovTitle.innerHTML = `<i class="ri-bar-chart-box-line"></i> ${t("overviewTitle")}`;
+
+      const statLabels = document.querySelectorAll("#page-overview .stat-label");
+      const labelKeys = ["lblMembers", "lblPaid", "lblPending", "lblUnpaid", "lblDue", "lblSessions", "lblHours"];
+      statLabels.forEach((el, idx) => { if (labelKeys[idx]) el.textContent = t(labelKeys[idx]); });
+
+      const bkTitle = document.querySelector("#adminBackupCard .card-title");
+      if (bkTitle) bkTitle.innerHTML = `<i class="ri-database-2-line"></i> ${t("backupTitle")}`;
+
+      const lvTitle = document.querySelector("#page-leave .card-title");
+      if (lvTitle) lvTitle.innerHTML = `<i class="ri-calendar-close-line"></i> ${t("leaveFormTitle")}`;
+      const lvBadge = document.querySelector("#page-leave .card-header .tag");
+      if (lvBadge) lvBadge.textContent = t("leaveBadge");
+      const lvDesc = document.querySelector("#page-leave .card-desc");
+      if (lvDesc) lvDesc.textContent = t("leaveDesc");
+      if (!document.getElementById("leaveEditId").value) {
+        document.getElementById("leaveSubmitBtn").innerHTML = `<i class="ri-send-plane-line"></i> ${t("leaveSubmit")}`;
+      }
+      const lvQueryTitle = document.querySelectorAll("#page-leave .card-title")[1];
+      if (lvQueryTitle) lvQueryTitle.innerHTML = `<i class="ri-search-line"></i> ${t("leaveQueryTitle")}`;
+
+      const rosterTitle = document.querySelector("#page-roster .card-title");
+      if (rosterTitle) rosterTitle.innerHTML = `<i class="ri-team-line"></i> ${t("rosterTitle")}`;
+      document.getElementById("rosterSearchInput").placeholder = t("rosterSearchPlaceholder");
+
+      // Modals
+      document.querySelector("#loginModal .modal-title").innerHTML = `<i class="ri-shield-user-line"></i> ${t("adminModalTitle")}`;
+      document.querySelector("#loginModal .card-desc").textContent = t("adminModalDesc");
+      document.querySelector('label[for="loginPasswordInput"]').textContent = t("adminModalLabel");
+      const adminActions = document.querySelectorAll("#loginModal .modal-actions button");
+      if (adminActions[0]) adminActions[0].textContent = t("cancel");
+      if (adminActions[1]) adminActions[1].textContent = t("confirmLogin");
+
+      document.querySelector("#chiefLoginModal .modal-title").innerHTML = `<i class="ri-eye-line"></i> ${t("chiefModalTitle")}`;
+      document.querySelector("#chiefLoginModal .card-desc").textContent = t("chiefModalDesc");
+      document.querySelector('label[for="chiefPasswordInput"]').textContent = t("chiefModalLabel");
+      const chiefActions = document.querySelectorAll("#chiefLoginModal .modal-actions button");
+      if (chiefActions[0]) chiefActions[0].textContent = t("cancel");
+      if (chiefActions[1]) chiefActions[1].textContent = t("confirmSwitch");
+    }
+
+    function updateNavSlider() {
+      const nav = document.getElementById("floatingNav");
+      const slider = document.getElementById("navSlider");
+      const activeBtn = nav ? nav.querySelector(".nav-btn.active") : null;
+      if (!nav || !slider || !activeBtn) return;
+      const left = activeBtn.offsetLeft;
+      const width = activeBtn.offsetWidth;
+      slider.style.width = width + "px";
+      slider.style.transform = `translateX(${left}px)`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toastMsg");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    /* ================= 期別管理 ================= */
+    function renderEditionSelect() {
+      const sel = document.getElementById("editionSelect");
+      sel.innerHTML = store.editions.map(e =>
+        `<option value="${e.id}" ${e.id === store.activeEditionId ? "selected" : ""}>${escapeHtml(e.name)}</option>`
+      ).join("");
+      document.getElementById("editionAdminControls").style.display = currentRole === "admin" ? "flex" : "none";
+      document.getElementById("overviewEditionBadge").textContent = getActiveEdition().name;
+    }
+
+    function switchEdition(id) {
+      if (!store.editions.some(e => e.id === id)) return;
+      store.activeEditionId = id;
+      saveStore();
+      showToast("已切換期別：" + getActiveEdition().name);
+    }
+
+    function openEditionModal(mode) {
+      if (currentRole !== "admin") return;
+      editionModalMode = mode;
+      document.getElementById("editionModalTitle").textContent = mode === "create" ? "新增音樂會期別" : "重新命名目前期別";
+      document.getElementById("editionNameInput").value = mode === "rename" ? getActiveEdition().name : "";
+      document.getElementById("editionModal").classList.add("open");
+      setTimeout(() => document.getElementById("editionNameInput").focus(), 80);
+    }
+
+    function closeEditionModal() {
+      document.getElementById("editionModal").classList.remove("open");
+    }
+
+    function confirmEditionModal() {
+      const name = document.getElementById("editionNameInput").value.trim();
+      if (!name) return showToast("請輸入期別名稱");
+      if (editionModalMode === "create") {
+        const id = "ed_" + Date.now();
+        store.editions.push({ id, name, data: createEmptyEditionData() });
+        store.activeEditionId = id;
+        showToast("已建立新期別");
+      } else {
+        getActiveEdition().name = name;
+        showToast("已更新期別名稱");
+      }
+      closeEditionModal();
+      saveStore();
+    }
+
+    /* ================= 角色權限與最底部低調切換 ================= */
+    function handleStealthRoleClick() {
+      if (currentRole === "admin") {
+        logoutRole();
+      } else {
+        openLoginModal();
+      }
+    }
+
+    function openLoginModal() {
+      document.getElementById("loginPasswordInput").value = "";
+      document.getElementById("loginModal").classList.add("open");
+      setTimeout(() => document.getElementById("loginPasswordInput").focus(), 80);
+    }
+
+    function closeLoginModal() {
+      document.getElementById("loginModal").classList.remove("open");
+    }
+
+    function confirmAdminLogin() {
+      const pwd = document.getElementById("loginPasswordInput").value.trim();
+      if (pwd === CONFIG.adminPassword) {
+        currentRole = "admin";
+        activeTab = "overview";
+        closeLoginModal();
+        showToast("已切換至管理者模式");
+        refreshAllUI();
+      } else {
+        showToast("管理者密碼錯誤");
+      }
+    }
+
+    function openChiefLoginModal() {
+      document.getElementById("chiefPasswordInput").value = "";
+      document.getElementById("chiefLoginModal").classList.add("open");
+      setTimeout(() => document.getElementById("chiefPasswordInput").focus(), 80);
+    }
+
+    function closeChiefLoginModal() {
+      document.getElementById("chiefLoginModal").classList.remove("open");
+    }
+
+    function confirmChiefLogin() {
+      const pwd = document.getElementById("chiefPasswordInput").value.trim();
+      if (pwd === CONFIG.chiefPassword) {
+        currentRole = "chief";
+        activeTab = "overview";
+        closeChiefLoginModal();
+        showToast("已切換至團長檢視模式");
+        refreshAllUI();
+      } else {
+        showToast("檢視端密碼錯誤");
+      }
+    }
+
+    function logoutRole() {
+      currentRole = "member";
+      activeTab = "leave";
+      showToast("已返回團員端");
+      refreshAllUI();
+    }
+
+    function renderNavAndRoleHeader() {
+      const db = getDB();
+      const tag = document.getElementById("roleTag");
+      const sub = document.getElementById("roleSubtitle");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const nav = document.getElementById("floatingNav");
+      const pendingPayCount = db.payments.filter(p => p.status === "待核對").length;
+
+      let navItems = [];
+      const chiefSwitchBtn = document.getElementById("chiefSwitchBtn");
+      if (currentRole === "member") {
+        tag.innerHTML = `<i class="ri-user-line"></i> ${t("memberTag")}`;
+        if (sub) sub.textContent = t("memberSub");
+        chiefSwitchBtn.style.display = "inline-flex";
+        logoutBtn.style.display = "none";
+        navItems = [
+          { id: "leave", label: t("navLeaveMember"), icon: "ri-calendar-close-line" },
+          { id: "payments", label: t("navPaymentsMember"), icon: "ri-wallet-3-line" },
+          { id: "roster", label: t("navRoster"), icon: "ri-team-line" }
+        ];
+        if (!["leave", "payments", "roster"].includes(activeTab)) activeTab = "leave";
+      } else {
+        const isAdmin = currentRole === "admin";
+        tag.innerHTML = isAdmin ? `<i class="ri-shield-user-line"></i> ${t("adminTag")}` : `<i class="ri-award-line"></i> ${t("chiefTag")}`;
+        if (sub) sub.textContent = isAdmin ? t("adminSub") : t("chiefSub");
+        chiefSwitchBtn.style.display = "none";
+        logoutBtn.style.display = "inline-flex";
+        navItems = [
+          { id: "overview", label: t("navOverview"), icon: "ri-bar-chart-box-line" },
+          { id: "leave", label: t("navLeaveStaff"), icon: "ri-calendar-check-line" },
+          { id: "teachers", label: t("navTeachers"), icon: "ri-time-line" },
+          { id: "payments", label: t("navPaymentsStaff"), icon: "ri-wallet-3-line", badge: pendingPayCount },
+          { id: "roster", label: t("navRoster"), icon: "ri-team-line" }
+        ];
+      }
+
+      nav.innerHTML = `<div class="nav-slider" id="navSlider"></div>` + navItems.map(item => `
+        <button class="nav-btn ${activeTab === item.id ? "active" : ""}" onclick="switchTab('${item.id}')">
+          <i class="${item.icon}"></i>
+          <span>${item.label}</span>
+          ${item.badge ? `<span class="nav-badge">${item.badge}</span>` : ""}
+        </button>
+      `).join("");
+      requestAnimationFrame(updateNavSlider);
+
+      document.querySelectorAll(".tab-page").forEach(sec => sec.classList.remove("active"));
+      const target = document.getElementById("page-" + activeTab);
+      if (target) target.classList.add("active");
+
+      document.getElementById("staffExportCard").style.display = currentRole !== "member" ? "block" : "none";
+      document.getElementById("adminImportCard").style.display = currentRole === "admin" ? "block" : "none";
+      document.getElementById("adminBackupCard").style.display = currentRole === "admin" ? "block" : "none";
+      document.getElementById("attendanceManagerCard").style.display = currentRole !== "member" ? "block" : "none";
+      document.getElementById("adminSessionControls").style.display = currentRole === "admin" ? "flex" : "none";
+      document.getElementById("teacherFormCard").style.display = currentRole === "admin" ? "block" : "none";
+      document.getElementById("paymentAdminCard").style.display = currentRole !== "member" ? "block" : "none";
+      document.getElementById("rosterAdminFormCard").style.display = currentRole === "admin" ? "block" : "none";
+    }
+
+    function switchTab(tabId) {
+      activeTab = tabId;
+      renderNavAndRoleHeader();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /* ================= 連動下拉選單 ================= */
+    function populateInstrumentSelect(selectId, keepValue = true) {
+      const db = getDB();
+      const el = document.getElementById(selectId);
+      if (!el) return;
+      const prev = el.value;
+      const instruments = Array.from(new Set(db.members.filter(m => m.status !== "退團").map(m => m.instrument))).sort();
+      if (!instruments.length) {
+        el.innerHTML = `<option value="">（本期尚未建立團員）</option>`;
+        return;
+      }
+      el.innerHTML = `<option value="">請選擇樂器</option>` +
+        instruments.map(inst => `<option value="${escapeHtml(inst)}">${escapeHtml(inst)}</option>`).join("");
+      if (keepValue && instruments.includes(prev)) el.value = prev;
+    }
+
+    function populateMemberSelect(instSelectId, memberSelectId, keepMemberId = "") {
+      const db = getDB();
+      const instEl = document.getElementById(instSelectId);
+      const memEl = document.getElementById(memberSelectId);
+      if (!instEl || !memEl) return;
+      const inst = instEl.value;
+      if (!inst) {
+        memEl.innerHTML = `<option value="">請先選擇樂器</option>`;
+        return;
+      }
+      const matched = db.members.filter(m => m.status !== "退團" && m.instrument === inst);
+      if (!matched.length) {
+        memEl.innerHTML = `<option value="">此樂器尚無團員</option>`;
+        return;
+      }
+      memEl.innerHTML = `<option value="">請選擇姓名</option>` +
+        matched.map(m => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join("");
+      if (keepMemberId) memEl.value = keepMemberId;
+    }
+
+    function getMemberById(id) {
+      return getDB().members.find(m => m.id === id) || null;
+    }
+
+    /* ================= 總覽 ================= */
+    function renderOverview() {
+      const db = getDB();
+      const activeMembers = db.members.filter(m => m.status === "在團");
+      const totalDue = db.members.filter(m => m.status !== "退團").reduce((s, m) => s + Number(m.feeDue || 0), 0);
+      const paidAmount = db.payments.filter(p => p.status === "已核對").reduce((s, p) => s + Number(p.amount || 0), 0);
+      const pendingCount = db.payments.filter(p => p.status === "待核對").length;
+      const unpaidAmount = Math.max(0, totalDue - paidAmount);
+      const totalHours = db.teacherLogs.reduce((s, t) => s + Number(t.hours || 0), 0);
+
+      document.getElementById("statMemberCount").textContent = activeMembers.length;
+      document.getElementById("statPaidAmount").textContent = "$" + paidAmount.toLocaleString();
+      document.getElementById("statPendingCount").textContent = pendingCount;
+      document.getElementById("statUnpaidAmount").textContent = "$" + unpaidAmount.toLocaleString();
+      document.getElementById("statTotalDue").textContent = "$" + totalDue.toLocaleString();
+      document.getElementById("statSessionCount").textContent = db.sessions.length;
+      document.getElementById("statTeacherHours").textContent = currentLang === "zh" ? totalHours + " 小時" : totalHours + " h";
+    }
+
+    /* ================= 團員名冊 ================= */
+    function submitMemberForm(e) {
+      e.preventDefault();
+      if (currentRole !== "admin") return;
+      const db = getDB();
+      const editId = document.getElementById("memberEditId").value;
+      const payload = {
+        id: editId || uid("mem"),
+        instrument: document.getElementById("memberInstrument").value.trim(),
+        name: document.getElementById("memberName").value.trim(),
+        feeDue: Number(document.getElementById("memberDue").value || 0),
+        discountTag: document.getElementById("memberDiscount").value,
+        status: document.getElementById("memberStatus").value,
+        note: document.getElementById("memberNote").value.trim()
+      };
+      if (editId) {
+        const idx = db.members.findIndex(m => m.id === editId);
+        if (idx !== -1) db.members[idx] = payload;
+        showToast("已更新團員");
+      } else {
+        db.members.push(payload);
+        showToast("已新增團員");
+      }
+      resetMemberForm();
+      saveStore();
+    }
+
+    function editMember(id) {
+      const m = getMemberById(id);
+      if (!m) return;
+      document.getElementById("memberEditId").value = m.id;
+      document.getElementById("memberInstrument").value = m.instrument;
+      document.getElementById("memberName").value = m.name;
+      document.getElementById("memberDue").value = m.feeDue;
+      document.getElementById("memberDiscount").value = m.discountTag || "無";
+      document.getElementById("memberStatus").value = m.status || "在團";
+      document.getElementById("memberNote").value = m.note || "";
+      document.getElementById("memberSubmitBtn").innerHTML = '<i class="ri-save-line"></i> 更新團員';
+      document.getElementById("memberCancelEditBtn").style.display = "inline-flex";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function resetMemberForm() {
+      document.getElementById("memberForm").reset();
+      document.getElementById("memberEditId").value = "";
+      document.getElementById("memberSubmitBtn").innerHTML = '<i class="ri-save-line"></i> 儲存團員';
+      document.getElementById("memberCancelEditBtn").style.display = "none";
+    }
+
+    function deleteMember(id) {
+      if (currentRole !== "admin") return;
+      if (!confirm("確定刪除此位團員嗎？")) return;
+      const db = getDB();
+      db.members = db.members.filter(m => m.id !== id);
+      saveStore();
+    }
+
+    function renderRosterTable() {
+      const db = getDB();
+      const box = document.getElementById("rosterTableContainer");
+      const kw = (document.getElementById("rosterSearchInput").value || "").trim().toLowerCase();
+      const list = db.members.filter(m => {
+        if (currentRole === "member" && m.status === "退團") return false;
+        if (!kw) return true;
+        return m.name.toLowerCase().includes(kw) || m.instrument.toLowerCase().includes(kw);
+      });
+
+      if (!list.length) {
+        box.innerHTML = `<div class="empty-state"><i class="ri-user-search-line"></i>本期尚無團員資料。</div>`;
+        return;
+      }
+
+      const isAdmin = currentRole === "admin";
+      box.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>樂器</th><th>姓名</th><th>狀態</th>
+                ${isAdmin ? "<th>應繳團費</th><th>優惠 / 備註</th><th>操作</th>" : ""}
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map(m => `
+                <tr>
+                  <td>${escapeHtml(m.instrument)}</td>
+                  <td><strong>${escapeHtml(m.name)}</strong></td>
+                  <td><span class="tag ${m.status === "在團" ? "tag-paid" : m.status === "留停" ? "tag-pending" : "tag-unpaid"}">${escapeHtml(m.status)}</span></td>
+                  ${isAdmin ? `
+                    <td class="mono">$${Number(m.feeDue || 0).toLocaleString()}</td>
+                    <td>${m.discountTag === "家庭優惠" ? '<span class="tag">家庭優惠</span> ' : ""}<span class="helper-text">${escapeHtml(m.note || "")}</span></td>
+                    <td>
+                      <div class="inline-actions">
+                        <button class="btn btn-sm" onclick="editMember('${m.id}')">編輯</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteMember('${m.id}')">刪除</button>
+                      </div>
+                    </td>
+                  ` : ""}
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    /* ================= 請假與點名 ================= */
+    function submitLeaveForm(e) {
+      e.preventDefault();
+      const db = getDB();
+      const memberId = document.getElementById("leaveMember").value;
+      if (!memberId) return showToast("請先選擇樂器與姓名");
+      const editId = document.getElementById("leaveEditId").value;
+      const payload = {
+        id: editId || uid("lv"),
+        memberId,
+        date: document.getElementById("leaveDate").value,
+        type: document.getElementById("leaveType").value,
+        reason: document.getElementById("leaveReason").value.trim()
+      };
+      if (editId) {
+        const idx = db.leaves.findIndex(l => l.id === editId);
+        if (idx !== -1) db.leaves[idx] = payload;
+        showToast("已更新請假");
+      } else {
+        db.leaves.push(payload);
+        showToast("已送出請假單");
+      }
+      const m = getMemberById(memberId);
+      if (m) {
+        document.getElementById("queryLeaveInstrument").value = m.instrument;
+        populateMemberSelect("queryLeaveInstrument", "queryLeaveMember", m.id);
+      }
+      resetLeaveForm();
+      saveStore();
+    }
+
+    function editLeave(id) {
+      const lv = getDB().leaves.find(l => l.id === id);
+      if (!lv) return;
+      const m = getMemberById(lv.memberId);
+      if (m) {
+        document.getElementById("leaveInstrument").value = m.instrument;
+        populateMemberSelect("leaveInstrument", "leaveMember", m.id);
+      }
+      document.getElementById("leaveEditId").value = lv.id;
+      document.getElementById("leaveDate").value = lv.date;
+      document.getElementById("leaveType").value = lv.type;
+      document.getElementById("leaveReason").value = lv.reason || "";
+      document.getElementById("leaveSubmitBtn").innerHTML = '<i class="ri-save-line"></i> 儲存修改';
+      document.getElementById("leaveCancelEditBtn").style.display = "inline-flex";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function cancelLeave(id) {
+      if (!confirm("確定取消此筆請假嗎？")) return;
+      const db = getDB();
+      db.leaves = db.leaves.filter(l => l.id !== id);
+      saveStore();
+    }
+
+    function resetLeaveForm() {
+      document.getElementById("leaveForm").reset();
+      document.getElementById("leaveEditId").value = "";
+      document.getElementById("leaveSubmitBtn").innerHTML = '<i class="ri-send-plane-line"></i> 送出請假單';
+      document.getElementById("leaveCancelEditBtn").style.display = "none";
+    }
+
+    function renderLeaveQuery() {
+      const db = getDB();
+      const memberId = document.getElementById("queryLeaveMember").value;
+      const box = document.getElementById("leaveQueryResult");
+      if (!memberId) {
+        box.innerHTML = `<div class="helper-text">請選擇樂器與姓名查看紀錄。</div>`;
+        return;
+      }
+      const list = db.leaves.filter(l => l.memberId === memberId).sort((a, b) => b.date.localeCompare(a.date));
+      if (!list.length) {
+        box.innerHTML = `<div class="empty-state"><i class="ri-calendar-check-line"></i>目前沒有請假紀錄。</div>`;
+        return;
+      }
+      box.innerHTML = `
+        <div class="table-wrap" style="margin-top:10px;">
+          <table>
+            <thead><tr><th>日期</th><th>假別</th><th>原因</th><th>操作</th></tr></thead>
+            <tbody>
+              ${list.map(l => `
+                <tr>
+                  <td class="mono">${escapeHtml(l.date)}</td>
+                  <td><span class="tag tag-pending">${escapeHtml(l.type)}</span></td>
+                  <td>${escapeHtml(l.reason || "—")}</td>
+                  <td>
+                    <div class="inline-actions">
+                      <button class="btn btn-sm" onclick="editLeave('${l.id}')">修改</button>
+                      <button class="btn btn-sm btn-danger" onclick="cancelLeave('${l.id}')">取消</button>
+                    </div>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function addSession() {
+      if (currentRole !== "admin") return;
+      const date = document.getElementById("newSessionDate").value;
+      const type = document.getElementById("newSessionType").value;
+      if (!date) return showToast("請選擇日期");
+      const db = getDB();
+      db.sessions.push({ id: uid("ses"), date, type, attendance: {} });
+      db.sessions.sort((a, b) => b.date.localeCompare(a.date));
+      saveStore();
+    }
+
+    function setAttendance(sessionId, memberId, status) {
+      if (currentRole !== "admin") return;
+      const ses = getDB().sessions.find(s => s.id === sessionId);
+      if (!ses) return;
+      ses.attendance[memberId] = status;
+      saveStore();
+    }
+
+    function deleteSession(sessionId) {
+      if (currentRole !== "admin") return;
+      if (!confirm("確定刪除此場次嗎？")) return;
+      const db = getDB();
+      db.sessions = db.sessions.filter(s => s.id !== sessionId);
+      saveStore();
+    }
+
+    function renderAttendanceManager() {
+      const db = getDB();
+      const box = document.getElementById("attendanceListContainer");
+      if (!db.sessions.length) {
+        box.innerHTML = `<div class="empty-state"><i class="ri-calendar-event-line"></i>尚未建立團練日期。</div>`;
+        return;
+      }
+      const activeMembers = db.members.filter(m => m.status === "在團");
+      box.innerHTML = db.sessions.map(ses => {
+        const rows = activeMembers.map(m => {
+          const lv = db.leaves.find(l => l.memberId === m.id && l.date === ses.date);
+          const status = ses.attendance[m.id] || (lv ? "請假" : "出席");
+          return `
+            <tr>
+              <td>${escapeHtml(m.instrument)}</td>
+              <td><strong>${escapeHtml(m.name)}</strong></td>
+              <td>${lv ? `<span class="tag tag-pending">已請假：${escapeHtml(lv.type)}</span>` : "—"}</td>
+              <td>
+                ${currentRole === "admin" ? `
+                  <select class="form-select" style="width:auto; padding:5px 8px;" onchange="setAttendance('${ses.id}', '${m.id}', this.value)">
+                    <option value="出席" ${status === "出席" ? "selected" : ""}>出席</option>
+                    <option value="請假" ${status === "請假" ? "selected" : ""}>請假</option>
+                    <option value="晚到" ${status === "晚到" ? "selected" : ""}>晚到</option>
+                    <option value="缺席" ${status === "缺席" ? "selected" : ""}>缺席</option>
+                  </select>
+                ` : `<span class="tag ${status === "出席" ? "tag-paid" : "tag-pending"}">${status}</span>`}
+              </td>
+            </tr>
+          `;
+        }).join("");
+        return `
+          <div style="margin-bottom:16px; border:1px solid var(--ink-charcoal); border-radius:4px; padding:12px; background:var(--bg-canvas);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <div><strong class="mono">${escapeHtml(ses.date)}</strong> <span class="tag">${escapeHtml(ses.type)}</span></div>
+              ${currentRole === "admin" ? `<button class="btn btn-sm btn-danger" onclick="deleteSession('${ses.id}')">刪除</button>` : ""}
+            </div>
+            ${activeMembers.length ? `<div class="table-wrap"><table><thead><tr><th>樂器</th><th>姓名</th><th>線上請假</th><th>出席</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="helper-text">尚無在團團員。</div>`}
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* ================= 師資時數 ================= */
+    function submitTeacherLog(e) {
+      e.preventDefault();
+      if (currentRole !== "admin") return;
+      const db = getDB();
+      const editId = document.getElementById("teacherEditId").value;
+      const payload = {
+        id: editId || uid("tc"),
+        date: document.getElementById("teacherDate").value,
+        role: document.getElementById("teacherRole").value,
+        name: document.getElementById("teacherName").value.trim(),
+        section: document.getElementById("teacherSection").value.trim(),
+        hours: Number(document.getElementById("teacherHours").value || 0),
+        content: document.getElementById("teacherContent").value.trim()
+      };
+      if (editId) {
+        const idx = db.teacherLogs.findIndex(t => t.id === editId);
+        if (idx !== -1) db.teacherLogs[idx] = payload;
+      } else {
+        db.teacherLogs.push(payload);
+      }
+      resetTeacherForm();
+      saveStore();
+    }
+
+    function editTeacherLog(id) {
+      const t = getDB().teacherLogs.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById("teacherEditId").value = t.id;
+      document.getElementById("teacherDate").value = t.date;
+      document.getElementById("teacherRole").value = t.role;
+      document.getElementById("teacherName").value = t.name;
+      document.getElementById("teacherSection").value = t.section || "";
+      document.getElementById("teacherHours").value = t.hours;
+      document.getElementById("teacherContent").value = t.content;
+      document.getElementById("teacherSubmitBtn").innerHTML = '<i class="ri-save-line"></i> 更新紀錄';
+      document.getElementById("teacherCancelEditBtn").style.display = "inline-flex";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function deleteTeacherLog(id) {
+      if (currentRole !== "admin") return;
+      if (!confirm("確定刪除此紀錄嗎？")) return;
+      const db = getDB();
+      db.teacherLogs = db.teacherLogs.filter(x => x.id !== id);
+      saveStore();
+    }
+
+    function resetTeacherForm() {
+      document.getElementById("teacherForm").reset();
+      document.getElementById("teacherEditId").value = "";
+      document.getElementById("teacherSubmitBtn").innerHTML = '<i class="ri-save-line"></i> 儲存紀錄';
+      document.getElementById("teacherCancelEditBtn").style.display = "none";
+    }
+
+    function renderTeacherTable() {
+      const db = getDB();
+      const total = db.teacherLogs.reduce((s, t) => s + Number(t.hours || 0), 0);
+      document.getElementById("teacherTotalHoursBadge").textContent = currentLang === "zh" ? `總計 ${total} 小時` : `TOTAL ${total} h`;
+      const box = document.getElementById("teacherTableContainer");
+      if (!db.teacherLogs.length) {
+        box.innerHTML = `<div class="empty-state"><i class="ri-book-open-line"></i>本期尚無師資紀錄。</div>`;
+        return;
+      }
+      const sorted = [...db.teacherLogs].sort((a, b) => b.date.localeCompare(a.date));
+      box.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>日期</th><th>身分 / 老師</th><th>時數</th><th>內容</th>${currentRole === "admin" ? "<th>操作</th>" : ""}</tr></thead>
+            <tbody>
+              ${sorted.map(t => `
+                <tr>
+                  <td class="mono">${escapeHtml(t.date)}</td>
+                  <td><span class="tag">${escapeHtml(t.role)}</span> <strong>${escapeHtml(t.name)}</strong>${t.section ? `<div class="helper-text">${escapeHtml(t.section)}</div>` : ""}</td>
+                  <td class="mono"><strong>${t.hours} h</strong></td>
+                  <td>${escapeHtml(t.content)}</td>
+                  ${currentRole === "admin" ? `<td><div class="inline-actions"><button class="btn btn-sm" onclick="editTeacherLog('${t.id}')">編輯</button><button class="btn btn-sm btn-danger" onclick="deleteTeacherLog('${t.id}')">刪除</button></div></td>` : ""}
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+    
+    /* ================= 通用複製函式（相容手機與桌面） ================= */
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(successMsg || "已複製"))
+          .catch(() => fallbackCopyText(text, successMsg));
+      } else {
+        fallbackCopyText(text, successMsg);
+      }
+    }
+
+    function fallbackCopyText(text, successMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.top = "-9999px";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg || "已複製");
+      } catch (err) {
+        showToast("複製失敗，請手動選取");
+      }
+      document.body.removeChild(ta);
+    }
+
+
+    /* ================= 繳費系統 ================= */
+    function toggleLast5Required() {
+      const method = document.getElementById("payMethod").value;
+      const el = document.getElementById("payLast5");
+      el.required = method === "銀行轉帳";
+      el.placeholder = method === "銀行轉帳" ? "例如：12345" : "現金免填";
+    }
+
+    function autoFillExpectedFee() {
+      const m = getMemberById(document.getElementById("payMember").value);
+      if (m && !document.getElementById("payEditId").value) {
+        document.getElementById("payAmount").value = m.feeDue || 0;
+      }
+    }
+
+    function submitPaymentForm(e) {
+      e.preventDefault();
+      const db = getDB();
+      const memberId = document.getElementById("payMember").value;
+      if (!memberId) return showToast("請先選擇樂器與姓名");
+      const editId = document.getElementById("payEditId").value;
+      const existing = editId ? db.payments.find(p => p.id === editId) : null;
+      const payload = {
+        id: editId || uid("pay"),
+        memberId,
+        date: document.getElementById("payDate").value,
+        method: document.getElementById("payMethod").value,
+        last5: document.getElementById("payLast5").value.trim(),
+        amount: Number(document.getElementById("payAmount").value || 0),
+        note: document.getElementById("payNote").value.trim(),
+        status: (existing && currentRole !== "member") ? existing.status : "待核對",
+        rejectReason: (existing && currentRole !== "member") ? (existing.rejectReason || "") : ""
+      };
+      if (editId) {
+        const idx = db.payments.findIndex(p => p.id === editId);
+        if (idx !== -1) db.payments[idx] = payload;
+        showToast("已更新繳費紀錄");
+      } else {
+        db.payments.push(payload);
+        showToast("已送出繳費回報");
+      }
+      const m = getMemberById(memberId);
+      if (m) {
+        document.getElementById("lookupPayInstrument").value = m.instrument;
+        populateMemberSelect("lookupPayInstrument", "lookupPayMember", m.id);
+      }
+      resetPaymentForm();
+      saveStore();
+    }
+
+    function editPayment(id) {
+      const p = getDB().payments.find(x => x.id === id);
+      if (!p) return;
+      if (p.status === "已核對" && currentRole === "member") return showToast("已核對完成，請聯繫管理者");
+      const m = getMemberById(p.memberId);
+      if (m) {
+        document.getElementById("payInstrument").value = m.instrument;
+        populateMemberSelect("payInstrument", "payMember", m.id);
+      }
+      document.getElementById("payEditId").value = p.id;
+      document.getElementById("payDate").value = p.date;
+      document.getElementById("payMethod").value = p.method;
+      document.getElementById("payLast5").value = p.last5 || "";
+      document.getElementById("payAmount").value = p.amount;
+      document.getElementById("payNote").value = p.note || "";
+      document.getElementById("paySubmitBtn").innerHTML = '<i class="ri-save-line"></i> 儲存修改';
+      document.getElementById("payCancelEditBtn").style.display = "inline-flex";
+      toggleLast5Required();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function resetPaymentForm() {
+      document.getElementById("paymentForm").reset();
+      document.getElementById("payEditId").value = "";
+      document.getElementById("paySubmitBtn").innerHTML = '<i class="ri-check-line"></i> 送出繳費回報';
+      document.getElementById("payCancelEditBtn").style.display = "none";
+      toggleLast5Required();
+    }
+
+    function approvePayment(id) {
+      if (currentRole === "member") return;
+      const p = getDB().payments.find(x => x.id === id);
+      if (!p) return;
+      p.status = "已核對";
+      p.rejectReason = "";
+      saveStore();
+    }
+
+    function rejectPayment(id) {
+      if (currentRole === "member") return;
+      const reason = prompt("請輸入異常原因：");
+      if (reason === null) return;
+      const p = getDB().payments.find(x => x.id === id);
+      if (!p) return;
+      p.status = "異常退回";
+      p.rejectReason = reason.trim() || "請重新確認";
+      saveStore();
+    }
+
+    function deletePayment(id) {
+      if (currentRole !== "admin") return;
+      if (!confirm("確定刪除此筆繳費紀錄嗎？")) return;
+      const db = getDB();
+      db.payments = db.payments.filter(x => x.id !== id);
+      saveStore();
+    }
+
+    function renderPaymentLookup() {
+      const db = getDB();
+      const memberId = document.getElementById("lookupPayMember").value;
+      const box = document.getElementById("paymentLookupResult");
+      if (!memberId) {
+        box.innerHTML = `<div class="helper-text">請選擇樂器與姓名查詢繳費狀態。</div>`;
+        return;
+      }
+      const m = getMemberById(memberId);
+      const recs = db.payments.filter(p => p.memberId === memberId).sort((a, b) => b.date.localeCompare(a.date));
+      const paidSum = recs.filter(r => r.status === "已核對").reduce((s, r) => s + Number(r.amount || 0), 0);
+      const hasPending = recs.some(r => r.status === "待核對");
+      let tag = `<span class="tag tag-unpaid">尚未繳費</span>`;
+      if (paidSum >= Number(m?.feeDue || 0) && Number(m?.feeDue || 0) > 0) tag = `<span class="tag tag-paid">已核對完成</span>`;
+      else if (hasPending) tag = `<span class="tag tag-pending">待團長核對</span>`;
+      else if (paidSum > 0) tag = `<span class="tag tag-paid">已有核對紀錄</span>`;
+
+      box.innerHTML = `
+        <div class="lookup-result">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div><strong>${escapeHtml(m?.instrument || "")}・${escapeHtml(m?.name || "")}</strong> ${m?.discountTag === "家庭優惠" ? '<span class="tag">家庭優惠</span>' : ""}</div>
+            ${tag}
+          </div>
+          <div class="helper-text mono">應繳 $${Number(m?.feeDue || 0).toLocaleString()} ｜ 已核對 $${paidSum.toLocaleString()}</div>
+          ${recs.length ? `
+            <div class="table-wrap" style="margin-top:10px;">
+              <table>
+                <thead><tr><th>日期</th><th>方式</th><th>金額</th><th>狀態</th><th>操作</th></tr></thead>
+                <tbody>
+                  ${recs.map(r => `
+                    <tr>
+                      <td class="mono">${escapeHtml(r.date)}</td>
+                      <td>${escapeHtml(r.method)}${r.last5 && currentRole !== "member" ? ` (${escapeHtml(r.last5)})` : ""}</td>
+                      <td class="mono">$${Number(r.amount || 0).toLocaleString()}</td>
+                      <td><span class="tag ${r.status === "已核對" ? "tag-paid" : r.status === "待核對" ? "tag-pending" : "tag-unpaid"}">${escapeHtml(r.status)}</span></td>
+                      <td>${r.status !== "已核對" || currentRole !== "member" ? `<button class="btn btn-sm" onclick="editPayment('${r.id}')">修改</button>` : '<span class="helper-text">已鎖定</span>'}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          ` : `<div class="helper-text" style="margin-top:8px;">尚無回報紀錄。</div>`}
+        </div>
+      `;
+    }
+
+    function renderPaymentAdminTable() {
+      const db = getDB();
+      const box = document.getElementById("paymentAdminTableContainer");
+      const kw = (document.getElementById("filterPayKeyword").value || "").trim().toLowerCase();
+      const dateFilter = document.getElementById("filterPayDate").value;
+      const statusFilter = document.getElementById("filterPayStatus").value;
+      const last5Count = {};
+      db.payments.forEach(p => { if (p.last5) last5Count[p.last5] = (last5Count[p.last5] || 0) + 1; });
+
+      const list = db.payments.filter(p => {
+        const m = getMemberById(p.memberId);
+        if (statusFilter !== "all" && p.status !== statusFilter) return false;
+        if (dateFilter && p.date !== dateFilter) return false;
+        if (kw && !`${m?.name || ""} ${m?.instrument || ""} ${p.last5 || ""} ${p.note || ""}`.toLowerCase().includes(kw)) return false;
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date));
+
+      if (!list.length) {
+        box.innerHTML = `<div class="empty-state"><i class="ri-file-search-line"></i>查無符合紀錄。</div>`;
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>團員</th><th>日期 / 方式</th><th>後五碼</th><th>金額</th><th>狀態</th><th>操作</th></tr></thead>
+            <tbody>
+              ${list.map(p => {
+                const m = getMemberById(p.memberId);
+                const shared = p.last5 && last5Count[p.last5] > 1;
+                return `
+                  <tr>
+                    <td><strong>${escapeHtml(m?.name || "未知")}</strong><div class="helper-text">${escapeHtml(m?.instrument || "")}</div></td>
+                    <td><span class="mono">${escapeHtml(p.date)}</span><div class="helper-text">${escapeHtml(p.method)}</div></td>
+                    <td class="mono">${escapeHtml(p.last5 || "—")}${shared ? ` <span class="tag">合併${last5Count[p.last5]}</span>` : ""}</td>
+                    <td class="mono"><strong>$${Number(p.amount || 0).toLocaleString()}</strong></td>
+                    <td><span class="tag ${p.status === "已核對" ? "tag-paid" : p.status === "待核對" ? "tag-pending" : "tag-unpaid"}">${escapeHtml(p.status)}</span></td>
+                    <td>
+                      <div class="inline-actions">
+                        ${p.status !== "已核對" ? `<button class="btn btn-sm btn-phosphor" onclick="approvePayment('${p.id}')">核准</button>` : ""}
+                        ${p.status !== "異常退回" ? `<button class="btn btn-sm btn-danger" onclick="rejectPayment('${p.id}')">異常</button>` : ""}
+                        <button class="btn btn-sm" onclick="editPayment('${p.id}')">編輯</button>
+                        ${currentRole === "admin" ? `<button class="btn btn-sm btn-danger" onclick="deletePayment('${p.id}')">刪除</button>` : ""}
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    /* ================= 匯出與備份 ================= */
+    function exportPaymentsCSV() {
+      const db = getDB();
+      const edName = getActiveEdition().name;
+      const headers = ["期別", "樂器", "姓名", "應繳金額", "優惠", "繳費日期", "方式", "後五碼", "金額", "狀態", "備註"];
+      const rows = db.payments.map(p => {
+        const m = getMemberById(p.memberId) || {};
+        return [edName, m.instrument || "", m.name || "", m.feeDue || 0, m.discountTag || "", p.date, p.method, p.last5 || "", p.amount, p.status, p.note || p.rejectReason || ""]
+          .map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
+      });
+      downloadBlob("\uFEFF" + [headers.join(","), ...rows].join("\n"), `${edName}_繳費明細.csv`, "text/csv;charset=utf-8;");
+      showToast("已匯出 CSV");
+    }
+
+    function copyUnpaidSummary() {
+      const db = getDB();
+      const paidIds = new Set(db.payments.filter(p => p.status === "已核對").map(p => p.memberId));
+      const unpaid = db.members.filter(m => m.status === "在團" && !paidIds.has(m.id));
+      if (!unpaid.length) return showToast("無未繳費在團團員");
+      const text = `【${getActiveEdition().name} 未繳費名單】\n` + unpaid.map(m => `- ${m.instrument}｜${m.name}（$${m.feeDue}）`).join("\n");
+      copyText(text, "已複製名單");
+    }
+
+    function exportAllJSON() {
+      downloadBlob(JSON.stringify(store, null, 2), "管樂團全期別備份.json", "application/json");
+      showToast("已下載 JSON 備份");
+    }
+
+    function importAllJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.editions) && parsed.editions.length) {
+            store = parsed;
+            saveStore();
+            showToast("已匯入備份");
+          } else showToast("格式不符");
+        } catch { showToast("讀取失敗"); }
+      };
+      reader.readAsText(file);
+    }
+
+    function clearCurrentEditionData() {
+      if (!confirm("確定清空目前期別的所有資料嗎？")) return;
+      getActiveEdition().data = createEmptyEditionData();
+      saveStore();
+      showToast("已清空本期資料");
+    }
+
+    function downloadBlob(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+
+    /* ================= 通用 CSV 解析器（支援儲存格內換行與引號） ================= */
+    function parseCSVText(text) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let inQuotes = false;
+      const clean = text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        const next = clean[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cell += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cell += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(cell);
+            cell = "";
+          } else if (ch === "\n") {
+            row.push(cell);
+            rows.push(row);
+            row = [];
+            cell = "";
+          } else {
+            cell += ch;
+          }
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function normalizeShortDate(raw) {
+      const s = String(raw || "").trim();
+      const fullMatch = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (fullMatch) {
+        return `${fullMatch[1]}-${fullMatch[2].padStart(2, "0")}-${fullMatch[3].padStart(2, "0")}`;
+      }
+      const mdMatch = s.match(/(\d{1,2})\/(\d{1,2})/);
+      if (mdMatch) {
+        const year = new Date().getFullYear();
+        return `${year}-${mdMatch[1].padStart(2, "0")}-${mdMatch[2].padStart(2, "0")}`;
+      }
+      return "";
+    }
+
+    let pendingImportPayload = null;
+
+    function handleCsvFileUpload(event, mode) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const rows = parseCSVText(e.target.result);
+        if (mode === "attendance") prepareAttendanceImport(rows, file.name);
+        else if (mode === "payments") preparePaymentsImport(rows, file.name);
+        else if (mode === "teachers") prepareTeachersImport(rows, file.name);
+        event.target.value = "";
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    function prepareAttendanceImport(rows, fileName) {
+      if (!rows.length) return showToast("檔案內容為空");
+      const header = rows[0];
+      const sessions = [];
+      for (let c = 5; c < header.length; c++) {
+        const h = (header[c] || "").trim();
+        if (!h) continue;
+        const date = normalizeShortDate(h);
+        if (!date) continue;
+        let type = "大團練";
+        if (h.includes("分部")) type = "分部課";
+        else if (h.includes("彩排")) type = "彩排";
+        else if (h.includes("演出")) type = "演出";
+        sessions.push({ colIndex: c, date, type });
+      }
+
+      const members = [];
+      const attendanceRecords = [];
+      for (let r = 1; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row || row.length < 2) continue;
+        const inst = (row[0] || "").trim();
+        const name = (row[1] || "").trim();
+        if (!inst || !name) continue;
+        if (inst.includes("共") && inst.includes("人")) continue;
+        if (name.includes("總人數") || inst.includes("樂器")) continue;
+
+        const col2 = (row[2] || "").trim();
+        const col3 = (row[3] || "").trim();
+        const isDate = /^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(col2);
+        const note = isDate ? "" : col2;
+        const feeDue = /^\d+$/.test(col3) ? Number(col3) : 0;
+
+        members.push({ instrument: inst, name, feeDue, note, status: "在團" });
+
+        sessions.forEach(s => {
+          const val = (row[s.colIndex] || "").trim();
+          if (val === "出席" || val === "請假" || val === "晚到" || val === "遲到" || val === "早退" || val === "缺席") {
+            attendanceRecords.push({
+              date: s.date,
+              type: s.type,
+              instrument: inst,
+              name,
+              status: val === "遲到" ? "晚到" : val
+            });
+          }
+        });
+      }
+
+      pendingImportPayload = { mode: "attendance", fileName, members, sessions, attendanceRecords };
+      renderImportPreview(
+        `點名單預覽（${escapeHtml(fileName)}）：辨識到團員 <strong>${members.length}</strong> 人、團練場次 <strong>${sessions.length}</strong> 場、出缺席紀錄 <strong>${attendanceRecords.length}</strong> 筆。`
+      );
+    }
+
+    function preparePaymentsImport(rows, fileName) {
+      if (rows.length < 2) return showToast("繳費檔案內容不足");
+      const payments = [];
+      for (let r = 1; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row || row.length < 4) continue;
+        const inst = (row[0] || "").trim();
+        const name = (row[1] || "").trim();
+        const date = normalizeShortDate(row[2]);
+        const amount = Number(String(row[3] || "0").replace(/[^\d.]/g, ""));
+        const last5 = (row[4] || "").trim();
+        const methodRaw = (row[5] || "銀行轉帳").trim();
+        const method = methodRaw.includes("現金") ? "現金" : methodRaw.includes("轉帳") ? "銀行轉帳" : methodRaw;
+        if (!name || !amount) continue;
+        payments.push({ instrument: inst, name, date: date || "", amount, last5, method });
+      }
+      pendingImportPayload = { mode: "payments", fileName, payments };
+      renderImportPreview(
+        `繳費紀錄預覽（${escapeHtml(fileName)}）：辨識到 <strong>${payments.length}</strong> 筆繳費資料，寫入時將自動比對「樂器＋姓名」（若名冊尚未建立會一併補建）。`
+      );
+    }
+
+    function prepareTeachersImport(rows, fileName) {
+      if (rows.length < 3) return showToast("教課紀錄內容不足");
+      const header = rows[0];
+      const dateCols = [];
+      for (let c = 2; c < header.length; c++) {
+        const d = normalizeShortDate(header[c]);
+        if (d) dateCols.push({ colIndex: c, date: d, raw: (header[c] || "").trim() });
+      }
+      const logs = [];
+      for (let r = 1; r < rows.length; r++) {
+        const nameCell = (rows[r][0] || "").trim();
+        const typeCell = (rows[r][1] || "").trim();
+        if (!nameCell || !typeCell.includes("時數")) continue;
+        const contentRow = rows[r + 1] || [];
+        dateCols.forEach(dc => {
+          const hRaw = (rows[r][dc.colIndex] || "").trim();
+          const cRaw = (contentRow[dc.colIndex] || "").trim();
+          const numMatch = hRaw.match(/\d+(\.\d+)?/);
+          const hours = numMatch ? Number(numMatch[0]) : 0;
+          if (hours > 0 || cRaw) {
+            logs.push({
+              date: dc.date,
+              role: nameCell.includes("順發") ? "指揮" : "分部老師",
+              name: nameCell,
+              section: dc.raw.includes("分部") ? "分部課" : "",
+              hours: hours || 0,
+              content: cRaw || "（無內容說明）"
+            });
+          }
+        });
+      }
+      pendingImportPayload = { mode: "teachers", fileName, logs };
+      renderImportPreview(
+        `教課紀錄預覽（${escapeHtml(fileName)}）：辨識到 <strong>${logs.length}</strong> 筆老師授課時數與內容。`
+      );
+    }
+
+    function renderImportPreview(summaryHtml) {
+      document.getElementById("importPreviewContainer").innerHTML = `
+        <div class="import-preview-box">
+          <div style="margin-bottom:10px;">${summaryHtml}</div>
+          <div class="inline-actions">
+            <button class="btn btn-primary btn-sm" onclick="commitPendingImport()"><i class="ri-check-line"></i> 確認寫入本期資料庫</button>
+            <button class="btn btn-sm" onclick="cancelPendingImport()">取消</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function cancelPendingImport() {
+      pendingImportPayload = null;
+      document.getElementById("importPreviewContainer").innerHTML = "";
+    }
+
+    function findOrCreateMember(db, instrument, name, feeDue = 0, note = "") {
+      let m = db.members.find(x => x.instrument === instrument && x.name === name);
+      if (!m) {
+        m = {
+          id: uid("mem"),
+          instrument: instrument || "未分類",
+          name,
+          feeDue: Number(feeDue || 0),
+          discountTag: Number(feeDue) === 4500 ? "家庭優惠" : "無",
+          status: "在團",
+          note: note || ""
+        };
+        db.members.push(m);
+      } else {
+        if (feeDue && !m.feeDue) m.feeDue = Number(feeDue);
+        if (note && !m.note) m.note = note;
+      }
+      return m;
+    }
+
+    function commitPendingImport() {
+      if (!pendingImportPayload) return;
+      const db = getDB();
+      const p = pendingImportPayload;
+      if (p.mode === "attendance") {
+        p.members.forEach(m => findOrCreateMember(db, m.instrument, m.name, m.feeDue, m.note));
+        p.sessions.forEach(s => {
+          if (!db.sessions.some(x => x.date === s.date && x.type === s.type)) {
+            db.sessions.push({ id: uid("ses"), date: s.date, type: s.type, attendance: {} });
+          }
+        });
+        db.sessions.sort((a, b) => b.date.localeCompare(a.date));
+        p.attendanceRecords.forEach(rec => {
+          const m = findOrCreateMember(db, rec.instrument, rec.name);
+          const ses = db.sessions.find(x => x.date === rec.date && x.type === rec.type);
+          if (ses) ses.attendance[m.id] = rec.status;
+        });
+        showToast("已匯入點名單與團員名冊");
+      } else if (p.mode === "payments") {
+        let added = 0;
+        p.payments.forEach(rec => {
+          const m = findOrCreateMember(db, rec.instrument, rec.name, rec.amount);
+          const dup = db.payments.some(x => x.memberId === m.id && x.date === rec.date && Number(x.amount) === Number(rec.amount) && (x.last5 || "") === (rec.last5 || ""));
+          if (!dup) {
+            db.payments.push({
+              id: uid("pay"),
+              memberId: m.id,
+              date: rec.date,
+              method: rec.method,
+              last5: rec.last5,
+              amount: rec.amount,
+              note: "由試算表匯入",
+              status: "待核對",
+              rejectReason: ""
+            });
+            added++;
+          }
+        });
+        showToast(`已新增 ${added} 筆繳費紀錄`);
+      } else if (p.mode === "teachers") {
+        let added = 0;
+        p.logs.forEach(l => {
+          const dup = db.teacherLogs.some(x => x.date === l.date && x.name === l.name && x.content === l.content);
+          if (!dup) {
+            db.teacherLogs.push({ id: uid("tc"), ...l });
+            added++;
+          }
+        });
+        showToast(`已新增 ${added} 筆教課紀錄`);
+      }
+      cancelPendingImport();
+      saveStore();
+    }
+
+    /* ================= 團長／管理者 四項指定報表匯出與列印 ================= */
+    function getSelectedReportFlags() {
+      return {
+        payments: document.getElementById("chkExportPayments").checked,
+        unpaid: document.getElementById("chkExportUnpaid").checked,
+        attendance: document.getElementById("chkExportAttendance").checked,
+        teachers: document.getElementById("chkExportTeachers").checked
+      };
+    }
+
+    function exportSelectedCSVs() {
+      const f = getSelectedReportFlags();
+      if (!f.payments && !f.unpaid && !f.attendance && !f.teachers) {
+        return showToast("請至少勾選一項報表");
+      }
+      const db = getDB();
+      const edName = getActiveEdition().name;
+      if (f.payments) exportPaymentsCSV();
+      if (f.unpaid) {
+        const paidIds = new Set(db.payments.filter(p => p.status === "已核對").map(p => p.memberId));
+        const unpaid = db.members.filter(m => m.status === "在團" && !paidIds.has(m.id));
+        const headers = ["期別", "樂器", "姓名", "應繳金額", "備註"];
+        const rows = unpaid.map(m => [edName, m.instrument, m.name, m.feeDue || 0, m.note || ""].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+        downloadBlob("\uFEFF" + [headers.join(","), ...rows].join("\n"), `${edName}_未繳費名單.csv`, "text/csv;charset=utf-8;");
+      }
+      if (f.attendance) {
+        const headers = ["期別", "日期", "場次類型", "樂器", "姓名", "出席狀態"];
+        const rows = [];
+        db.sessions.forEach(s => {
+          db.members.filter(m => m.status === "在團").forEach(m => {
+            const st = s.attendance[m.id] || "未點名";
+            rows.push([edName, s.date, s.type, m.instrument, m.name, st].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+          });
+        });
+        downloadBlob("\uFEFF" + [headers.join(","), ...rows].join("\n"), `${edName}_出缺席與請假彙整.csv`, "text/csv;charset=utf-8;");
+      }
+      if (f.teachers) {
+        const headers = ["期別", "日期", "身分別", "老師姓名", "負責分部", "授課時數", "教學內容"];
+        const rows = db.teacherLogs.map(t => [edName, t.date, t.role, t.name, t.section || "", t.hours, t.content].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+        downloadBlob("\uFEFF" + [headers.join(","), ...rows].join("\n"), `${edName}_師資時數總表.csv`, "text/csv;charset=utf-8;");
+      }
+      showToast("已匯出勾選之試算表檔案");
+    }
+
+    function printSelectedReports() {
+      const f = getSelectedReportFlags();
+      if (!f.payments && !f.unpaid && !f.attendance && !f.teachers) {
+        return showToast("請至少勾選一項報表");
+      }
+      const db = getDB();
+      const edName = getActiveEdition().name;
+      const nowStr = new Date().toLocaleString("zh-TW");
+      let html = `
+        <div class="print-header">
+          <h1>日耳曼之聲親子管樂團｜行政報表</h1>
+          <div class="print-meta">期別：${escapeHtml(edName)} ｜ 列印時間：${escapeHtml(nowStr)}</div>
+        </div>
+      `;
+
+      if (f.payments) {
+        const rows = db.payments.map(p => {
+          const m = getMemberById(p.memberId) || {};
+          return `<tr><td>${escapeHtml(m.instrument || "")}</td><td>${escapeHtml(m.name || "")}</td><td>${escapeHtml(p.date)}</td><td>${escapeHtml(p.method)}</td><td>${escapeHtml(p.last5 || "")}</td><td>$${Number(p.amount || 0).toLocaleString()}</td><td>${escapeHtml(p.status)}</td></tr>`;
+        }).join("");
+        html += `<div class="print-section"><h2>一、繳費核對明細</h2><table class="print-table"><thead><tr><th>樂器</th><th>姓名</th><th>繳費日期</th><th>方式</th><th>帳號後五碼</th><th>金額</th><th>核對狀態</th></tr></thead><tbody>${rows || '<tr><td colspan="7">尚無資料</td></tr>'}</tbody></table></div>`;
+      }
+
+      if (f.unpaid) {
+        const paidIds = new Set(db.payments.filter(p => p.status === "已核對").map(p => p.memberId));
+        const unpaid = db.members.filter(m => m.status === "在團" && !paidIds.has(m.id));
+        const rows = unpaid.map(m => `<tr><td>${escapeHtml(m.instrument)}</td><td>${escapeHtml(m.name)}</td><td>$${Number(m.feeDue || 0).toLocaleString()}</td><td>${escapeHtml(m.note || "")}</td></tr>`).join("");
+        html += `<div class="print-section"><h2>二、未繳費名單（共 ${unpaid.length} 人）</h2><table class="print-table"><thead><tr><th>樂器</th><th>姓名</th><th>應繳金額</th><th>備註</th></tr></thead><tbody>${rows || '<tr><td colspan="4">目前皆已完成核對</td></tr>'}</tbody></table></div>`;
+      }
+
+      if (f.attendance) {
+        const activeMembers = db.members.filter(m => m.status === "在團");
+        const rows = activeMembers.map(m => {
+          const present = db.sessions.filter(s => s.attendance[m.id] === "出席").length;
+          const leave = db.sessions.filter(s => s.attendance[m.id] === "請假").length + db.leaves.filter(l => l.memberId === m.id).length;
+          const late = db.sessions.filter(s => s.attendance[m.id] === "晚到").length;
+          return `<tr><td>${escapeHtml(m.instrument)}</td><td>${escapeHtml(m.name)}</td><td>${present}</td><td>${leave}</td><td>${late}</td></tr>`;
+        }).join("");
+        html += `<div class="print-section"><h2>三、出缺席／請假彙整（共 ${db.sessions.length} 場）</h2><table class="print-table"><thead><tr><th>樂器</th><th>姓名</th><th>出席次數</th><th>請假次數</th><th>晚到次數</th></tr></thead><tbody>${rows || '<tr><td colspan="5">尚無資料</td></tr>'}</tbody></table></div>`;
+      }
+
+      if (f.teachers) {
+        const total = db.teacherLogs.reduce((s, t) => s + Number(t.hours || 0), 0);
+        const rows = db.teacherLogs.map(t => `<tr><td>${escapeHtml(t.date)}</td><td>${escapeHtml(t.role)}</td><td>${escapeHtml(t.name)}</td><td>${t.hours} 小時</td><td>${escapeHtml(t.content)}</td></tr>`).join("");
+        html += `<div class="print-section"><h2>四、師資時數總表（總計 ${total} 小時）</h2><table class="print-table"><thead><tr><th>日期</th><th>身分別</th><th>老師姓名</th><th>時數</th><th>教學內容</th></tr></thead><tbody>${rows || '<tr><td colspan="5">尚無資料</td></tr>'}</tbody></table></div>`;
+      }
+
+      html += `
+        <div class="print-signoff">
+          <div class="print-sign-line">團長簽核：</div>
+          <div class="print-sign-line">行政製表：</div>
+          <div class="print-sign-line">核閱日期：</div>
+        </div>
+      `;
+
+      document.getElementById("printReportArea").innerHTML = html;
+      window.print();
+    }
+
+    function refreshAllUI() {
+      renderEditionSelect();
+      renderNavAndRoleHeader();
+      renderOverview();
+      ["leaveInstrument", "queryLeaveInstrument", "payInstrument", "lookupPayInstrument"].forEach(id => populateInstrumentSelect(id, true));
+      renderRosterTable();
+      renderLeaveQuery();
+      renderAttendanceManager();
+      renderTeacherTable();
+      renderPaymentLookup();
+      renderPaymentAdminTable();
+    }
+
+    window.addEventListener("scroll", () => {
+      const btn = document.getElementById("backToTopBtn");
+      if (window.scrollY > 220) btn.classList.add("show");
+      else btn.classList.remove("show");
+    });
+
+    window.addEventListener("resize", () => {
+      requestAnimationFrame(updateNavSlider);
+    });
+
+    loadStore();
+    applyLanguage();
+    refreshAllUI();
+    toggleLast5Required();
+  </script>
+</body>
+</html>
