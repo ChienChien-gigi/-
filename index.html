@@ -135,6 +135,21 @@ async function put(t,rows){
  toast('已儲存');
  return true;
 }
+async function delPay(old,m){
+ if(old.old){
+  if(!await put('members',[{...m,paid:0}]))return false;
+ }else{
+  if(sb){const{error}=await sb.from('reports').delete().eq('id',old.id);if(error){info('刪除失敗，請檢查網路後再試');return false}}
+  db.reports=db.reports.filter(x=>x.id!==old.id);
+  const row={id:uid(),at:new Date().toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}),text:`${{m:'團員',v:'導師',a:'管理員'}[role]}刪除帳務 1 筆 ${m?.name||''} ${old.date||''} $${old.amount} ${old.status||''}`.trim()};
+  if(sb)await sb.from('logs').insert(row);
+  db.logs.push(row);
+  if(!sb)keep('gdb2',db);
+ }
+ paySel.delete(old.id);
+ toast('已刪除');
+ return true;
+}
 
 const concert=()=>db.concerts.find(c=>c.id===cid)||{id:'',name:'尚無專案',status:'未建立'};
 const mine=t=>db[t].filter(x=>x.concert_id===cid);
@@ -387,7 +402,7 @@ function payForm(member,status,old){
  const methods=[...new Set(['匯款','現金',...C.methods]),'自訂'];
  const known=old&&methods.includes(old.method),cur=!old?'匯款':old.old?'':known?old.method:'自訂';
  const amount=old?old.amount:member&&!isOff(member)?owe(member)-pending(member):'';
- modal(`${member?`<h2>${esc(key(member))}</h2>`:`<label>團員<select id="m">${opts(members().map(m=>[m.id,key(m)+(isOff(m)?'（停用）':'')]))}</select></label>`}<label>繳費方式<select id="w">${opts(old?.old?[['','請選擇'],...methods]:methods,cur)}</select></label><label id="ow">自訂方式<input id="o" maxlength="20" value="${cur==='自訂'?esc(old.method):''}"></label><label>日期<input id="d" type="date" value="${old?old.date:today}"></label><label>金額<input id="a" type="number" min="1" value="${amount}"></label><label id="lw">匯款後五碼<input id="l" inputmode="numeric" maxlength="5" value="${esc(old?.last5||'')}"></label>${old&&!old.old?`<label>狀態<select id="st">${opts(['審核中','已入帳','退回'],old.status)}</select></label>`:''}<p id="err"></p>`,async()=>{
+ modal(`${member?`<h2>${esc(key(member))}</h2>`:`<label>團員<select id="m">${opts(members().map(m=>[m.id,key(m)+(isOff(m)?'（停用）':'')]))}</select></label>`}<label>繳費方式<select id="w">${opts(old?.old?[['','請選擇'],...methods]:methods,cur)}</select></label><label id="ow">自訂方式<input id="o" maxlength="20" value="${cur==='自訂'?esc(old.method):''}"></label><label>日期<input id="d" type="date" value="${old?old.date:today}"></label><label>金額<input id="a" type="number" min="1" value="${amount}"></label><label id="lw">匯款後五碼<input id="l" inputmode="numeric" maxlength="5" value="${esc(old?.last5||'')}"></label>${old&&!old.old?`<label>狀態<select id="st">${opts(['審核中','已入帳','退回'],old.status)}</select></label>`:''}${old?`<div class="row"><button type="button" id="dp" style="background:#B3261E;color:#fff">${ic('trash-2')}刪除此筆紀錄</button></div>`:''}<p id="err"></p>`,async()=>{
   const m=member||members().find(x=>x.id===$('#m').value),w=$('#w').value;
   const method=w==='自訂'?$('#o').value.trim():w;
   const p=mkPay(m,$('#d').value,money($('#a').value),w==='匯款'?$('#l').value.trim():'',method,$('#st')?.value||status);
@@ -399,6 +414,7 @@ function payForm(member,status,old){
  });
  const show=()=>{const w=$('#w').value;$('#ow').style.display=w==='自訂'?'':'none';$('#lw').style.display=w==='匯款'?'':'none'};
  $('#w').onchange=show;show();
+ if($('#dp'))$('#dp').onclick=()=>modal(`<p class="big">確定要刪除此筆繳費紀錄？</p><p>${esc(key(member))}　${old.date||'未分類'}　${cash(old.amount)}（${esc(old.status)}）</p><p>刪除後無法復原。</p>`,()=>delPay(old,member));
 }
 
 async function setOff(id,v){
