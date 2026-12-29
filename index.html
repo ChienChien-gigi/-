@@ -96,7 +96,7 @@ function applyCfg(){
  INST=C.inst;PARTS={...C.parts,'大合奏':INST};NOTES=C.notes.map(x=>x.n);FREE=C.notes.filter(x=>x.free).map(x=>x.n);
  BANK={...C.bank,text:`${C.bank.bank}\n戶名：${C.bank.holder}\n帳號：${C.bank.no}`};
 }
-const TABS={m:[['leave','calendar-check','行事曆與請假'],['fee','wallet','團費與紀錄'],['key','key-round','導師入口']],
+const TABS={m:[['leave','calendar-check','行事曆與請假'],['fee','wallet','團費與紀錄'],['key','key-round','行政入口']],
  v:[['att','users','出缺席總表'],['sum','badge-dollar-sign','團費總覽'],['hours','clock','教課時數'],['out','log-out','退出檢視']],
  a:[['roll','clipboard-check','點名／日程'],['roster','receipt','團員／團費'],['tea','graduation-cap','教課時數'],['set','sliders-horizontal','系統設定'],['out','log-out','退出管理']]};
 const $=s=>document.querySelector(s), dlg=$('#dlg');
@@ -144,7 +144,8 @@ const isOff=m=>C.off.includes(m.id);
 const hasPay=m=>m.paid>0||repsOf(m).some(p=>p.status!=='退回');
 const active=()=>members().filter(m=>!isOff(m));
 const shown=()=>members().filter(m=>!isOff(m)||hasPay(m));
-const due=m=>FREE.includes(m.note)||isOff(m)?0:m.fee;
+const isFree=m=>due(m)===0;
+const due=m=>isOff(m)?0:m.fee;
 const inSel=(m,v)=>!v||(PARTS[v]?PARTS[v].includes(m.instrument):m.instrument===v);
 const partOpts=()=>[['','全部樂器'],...Object.keys(PARTS).filter(p=>p!=='大合奏'),...INST];
 const nameSel=(f,list,inst,v)=>`<select class="grow" data-f="${f}" aria-label="姓名" ${INST.includes(inst)?'':'disabled'}>${opts([['',INST.includes(inst)?'全部姓名':'先選樂器'],...list.filter(m=>m.instrument===inst).map(m=>[m.id,m.name+(isOff(m)?'（停用）':'')])],v)}</select>`;
@@ -201,8 +202,8 @@ function feeView(){
  const owed=f.reduce((n,m)=>n+owe(m),0),offPay=f.some(isOff);
  return picker()+f.map(m=>{
   const hist=sessions().filter(s=>s.rolled&&rec(s,m)).map(s=>`<p>${s.date} ${s.part}：<b>${stat(rec(s,m))}</b></p>`).join('');
-  return`<div class="card"><h2 style="margin-top:0">${esc(key(m))}</h2>${isOff(m)?`<p class="big">本季停用（不演出）　已入帳 $${paidOf(m)}</p>`:FREE.includes(m.note)?'<p class="big">本場次無須繳納團費</p>':`<div class="row"><span class="grow">應繳<br><b class="big">$${m.fee}</b></span><span class="grow">已入帳<br><b class="big">$${paidOf(m)}</b></span><span class="grow">尚欠<br><b class="big">$${owe(m)}</b></span></div>`}${repsOf(m).map(p=>`<p>${p.date} ${esc(p.method)} $${p.amount} <span class="tag">${ic(p.status==='審核中'?'clock':p.status==='已入帳'?'check':'x')}${p.status}</span></p>`).join('')}${isOff(m)||owe(m)>pending(m)?btn('report','send','回報繳費','go',m.id):''}<h2>出缺席紀錄</h2>${hist||'<p>尚無紀錄</p>'}</div>`}).join('')
- +(owed||offPay?`<div class="card">${owed?`<p class="big">全家尚欠 $${owed}</p>`:''}<p style="white-space:pre-line">${esc(BANK.text)}</p><div class="row">${btn('copy','copy','複製純數字帳號','go grow',BANK.no)}${btn('copy','clipboard','複製完整匯款資訊','grow',BANK.text)}</div></div>`:'');
+  return`<div class="card"><h2 style="margin-top:0">${esc(key(m))}</h2>${isOff(m)?`<p class="big">本季不演出　已入帳 $${paidOf(m)}</p>`:isFree(m)?'<p class="big">本場次無須繳納團費</p>':`<div class="row"><span class="grow">應繳<br><b class="big">$${m.fee}</b></span><span class="grow">已入帳<br><b class="big">$${paidOf(m)}</b></span><span class="grow">尚欠<br><b class="big">$${owe(m)}</b></span></div>`}${repsOf(m).map(p=>`<p>${p.date} ${esc(p.method)} $${p.amount} <span class="tag">${ic(p.status==='審核中'?'clock':p.status==='已入帳'?'check':'x')}${p.status}</span></p>`).join('')}${isOff(m)||owe(m)>pending(m)?btn('report','send','回報繳費','go',m.id):''}<h2>出缺席紀錄</h2>${hist||'<p>尚無紀錄</p>'}</div>`}).join('')
+ +(owed||offPay?`<div class="card">${owed?`<p class="big">尚欠 $${owed}</p>`:''}<p style="white-space:pre-line">${esc(BANK.text)}</p><div class="row">${btn('copy','copy','複製純數字帳號','go grow',BANK.no)}${btn('copy','clipboard','複製完整匯款資訊','grow',BANK.text)}</div></div>`:'');
 }
 function board(){
  const s=sessions().find(x=>at(x,x.end_time)>Date.now());
@@ -258,12 +259,12 @@ const repsOf=m=>mine('reports').filter(p=>p.member_id===m.id);
 const total=(m,st)=>repsOf(m).filter(p=>p.status===st).reduce((n,p)=>n+p.amount,0);
 const paidOf=m=>m.paid+total(m,'已入帳'), pending=m=>total(m,'審核中');
 const owe=m=>Math.max(due(m)-paidOf(m),0);
-const dup=(l,p)=>p.last5&&l.some(x=>x.status!=='退回'&&x.last5===p.last5&&x.date===p.date&&x.amount===p.amount);
+const dup=(l,p)=>p.last5&&l.some(x=>x.status!=='退回'&&x.member_id===p.member_id&&x.last5===p.last5);
 const mkPay=(m,date,amount,last5,method,status)=>({id:uid(),concert_id:cid,member_id:m.id,date,amount,last5,method,status});
 const COLS={fee:['樂器','姓名','身分','應繳','已繳','尚欠','狀態'],pay:['日期','樂器','姓名','金額','方式','後五碼','狀態']};
 let srt={k:'樂器',d:1},fi='',fs='',fm='';
 const kind=()=>sub2==='acct'?'pay':'fee', cash=n=>'$'+n.toLocaleString('en-US');
-const feeState=m=>isOff(m)?'停用':FREE.includes(m.note)?'免繳費':!owe(m)?'已繳清':pending(m)?'審核中':paidOf(m)?'部分繳費':'未繳費';
+const feeState=m=>isOff(m)?'停用':isFree(m)?'免繳費':!owe(m)?'已繳清':pending(m)?'審核中':paidOf(m)?'部分繳費':'未繳費';
 // 舊版手動入帳金額，補填日期與方式前列為未分類
 const pays=()=>[...mine('reports'),...members().filter(m=>m.paid>0).map(m=>({id:'old:'+m.id,member_id:m.id,date:'',amount:m.paid,method:'未分類',last5:'',status:'已入帳',old:true}))];
 const feeRow=m=>({id:m.id,mid:m.id,v:[m.instrument,m.name,m.note,due(m),paidOf(m),owe(m),feeState(m)]});
@@ -319,9 +320,11 @@ async function importCSV(table,file){
    const[instrument,name,f,note='']=c,n=note||NOTES[0];
    if(!INST.includes(instrument)||!name)return fail('樂器或姓名有誤');
    if(!NOTES.includes(n))return fail('身分備註有誤');
-   if(!FREE.includes(n)&&isNaN(money(f)))return fail('應繳金額有誤');
+   if(f!==''&&isNaN(money(f)))return fail('應繳金額有誤');
+   if(!FREE.includes(n)&&f==='')return fail('應繳金額有誤');
    if([...members(),...rows].some(x=>x.name===name&&x.instrument===instrument))return fail('團員重複');
-   rows.push({id:uid(),concert_id:cid,name,instrument,note:n,fee:FREE.includes(n)?0:+f,paid:0});
+   const fee=f===''&&FREE.includes(n)?0:+f;
+   rows.push({id:uid(),concert_id:cid,name,instrument,note:n,fee,paid:0});
   }else{
    const[instrument,name,d,a,last5='',method='']=c,m=members().find(x=>x.instrument===instrument&&x.name===name);
    const date=(d||'').replace(/\//g,'-').replace(/-(\d)(?=-|$)/g,'-0$1');
@@ -424,15 +427,24 @@ const actions={
   });
  },
  batchAdd(){
-  modal(`<h2>批次新增團員</h2><label>樂器<select id="i">${opts(INST)}</select></label><label>姓名（一行一位）<textarea id="ns" rows="7"></textarea></label><label>身分備註<select id="t">${opts(NOTES,NOTES[0])}</select></label><label>應繳金額<select id="p">${opts([...C.fees,'自訂'],5600)}</select></label><label>自訂金額（選自訂時填寫）<input id="c" type="number" min="0"></label><p id="err"></p>`,async()=>{
+  modal(`<h2>批次新增團員</h2><label>樂器<select id="i">${opts(INST)}</select></label><label>姓名（一行一位）<textarea id="ns" rows="7"></textarea></label><label>身分備註<select id="t">${opts(NOTES,NOTES[0])}</select></label><label>應繳金額<select id="p">${opts([0,...C.fees,'自訂'].map(v=>[v,v===0?'免收費':v]),5600)}</select></label><label>自訂金額（選自訂時填寫）<input id="c" type="number" min="0"></label><p id="err"></p>`,async()=>{
    const instrument=$('#i').value,note=$('#t').value,custom=$('#p').value==='自訂';
    const names=$('#ns').value.split(/\n/).map(x=>x.trim()).filter(Boolean);
-   const fee=FREE.includes(note)?0:+(custom?$('#c').value:$('#p').value);
-   if(!names.length||(!FREE.includes(note)&&custom&&$('#c').value==='')){$('#err').textContent='請填寫姓名與金額';return false}
+   const fee=+(custom?$('#c').value:$('#p').value);
+   if(!names.length||(custom&&$('#c').value==='')){$('#err').textContent='請填寫姓名與金額';return false}
    const list=[...new Set(names)].filter(n=>!members().some(m=>m.instrument===instrument&&m.name===n)).map(name=>({id:uid(),concert_id:cid,name,instrument,note,fee,paid:0}));
-   if(list.length&&!await put('members',list))return false;
-   render();info(`已新增 ${list.length} 人，略過重複 ${names.length-list.length} 筆（停用者請用「復原」）`);return false;
+   const dupNames=list.filter(x=>members().some(m=>m.name===x.name));
+   const doSave=async()=>{
+    if(list.length&&!await put('members',list))return false;
+    render();info(`已新增 ${list.length} 人，略過重複 ${names.length-list.length} 筆（停用者請用「復原」）`);return false;
+   };
+   if(dupNames.length){
+    setTimeout(()=>modal(`<p class="big">提醒：名單內有相同姓名的團員</p>${dupNames.map(x=>`<p>${esc(x.name)}</p>`).join('')}<p>確定要繼續新增嗎？</p>`,doSave),0);
+    return;
+   }
+   return doSave();
   });
+  $('#t').onchange=()=>{const v=$('#t').value;$('#p').value=FREE.includes(v)?0:(C.fees[0]??0)};
  },
  lesson(id){lessonForm(mine('lessons').find(x=>x.id===id)||newLesson())},
  fromSession(){
@@ -449,7 +461,7 @@ const actions={
   sheet('團員名冊',[['樂器','姓名','身分備註','應繳','狀態'],...ms.map(m=>[m.instrument,m.name,m.note,due(m),isOff(m)?'停用':''])]);
   sheet('出缺席統計',[['樂器','姓名',...ss.map(s=>s.date+' '+s.part)],...ms.map(m=>[m.instrument,m.name,...ss.map(s=>PARTS[s.part].includes(m.instrument)?stat(rec(s,m)):'')])]);
   sheet('團費收支明細',[['樂器','姓名','日期','金額','方式','後五碼','狀態'],...ms.filter(m=>m.paid).map(m=>[m.instrument,m.name,'',m.paid,'手動入帳','','已入帳']),...mine('reports').map(p=>{const m=ms.find(x=>x.id===p.member_id)||{};return[m.instrument,m.name,p.date,p.amount,p.method,p.last5,p.status]})]);
-  sheet('老師教課時數',[['老師','日期','時數','分部','內容'],...lessons().map(l=>[l.teacher,l.date,+l.hours,l.part,l.content])]);
+  sheet('教課時數',[['老師','日期','時數','分部','內容'],...lessons().map(l=>[l.teacher,l.date,+l.hours,l.part,l.content])]);
   XLSX.writeFile(wb,concert().name+'總表.xlsx');
  },
  newConcert(){
@@ -545,13 +557,20 @@ const actions={
  },
  member(id){
   const m=members().find(x=>x.id===id)||{id:uid(),concert_id:cid,name:'',instrument:INST[0],note:NOTES[0],fee:5600,paid:0};
-  const plan=C.fees.includes(m.fee)?m.fee:'自訂';
-  modal(`<label>樂器<select id="i">${opts(INST,m.instrument)}</select></label><label>姓名<input id="n" value="${esc(m.name)}"></label><label>身分備註<select id="t">${opts(NOTES,m.note)}</select></label><label>應繳方案<select id="p">${opts([...C.fees,'自訂'],plan)}</select></label><label>自訂金額（選自訂時填寫）<input id="c" type="number" min="0" value="${m.fee}"></label>${members().some(x=>x.id===m.id)?`<div class="row"><button id="np">${ic('plus')}新增收款</button><button id="ob">${ic(isOff(m)?'undo-2':'user-minus')}${isOff(m)?'復原團員':'停用（本季不演出）'}</button></div>`:''}`,async()=>{
+  const plan=m.fee===0?0:C.fees.includes(m.fee)?m.fee:'自訂';
+  modal(`<label>樂器<select id="i">${opts(INST,m.instrument)}</select></label><label>姓名<input id="n" value="${esc(m.name)}"></label><label>身分備註<select id="t">${opts(NOTES,m.note)}</select></label><label>應繳方案<select id="p">${opts([0,...C.fees,'自訂'].map(v=>[v,v===0?'免收費':v]),plan)}</select></label><label>自訂金額（選自訂時填寫）<input id="c" type="number" min="0" value="${m.fee}"></label>${members().some(x=>x.id===m.id)?`<div class="row"><button id="np">${ic('plus')}新增收款</button><button id="ob">${ic(isOff(m)?'undo-2':'user-minus')}${isOff(m)?'復原團員':'本季不演出'}</button></div>`:''}`,async()=>{
    const name=$('#n').value.trim(),instrument=$('#i').value,note=$('#t').value;
    if(!name||members().some(x=>x.id!==m.id&&x.name===name&&x.instrument===instrument)){$('#n').value='';$('#n').placeholder='請填寫不重複的姓名';return false}
-   const fee=FREE.includes(note)?0:+($('#p').value==='自訂'?$('#c').value:$('#p').value);
-   return put('members',[{...m,name,instrument,note,fee}]);
+   const fee=+($('#p').value==='自訂'?$('#c').value:$('#p').value);
+   const save=()=>put('members',[{...m,name,instrument,note,fee}]);
+   const sameName=members().filter(x=>x.id!==m.id&&x.name===name);
+   if(sameName.length){
+    setTimeout(()=>modal(`<p class="big">提醒：已存在相同姓名「${esc(name)}」</p>${sameName.map(x=>`<p>${esc(key(x))}</p>`).join('')}<p>確定要繼續儲存嗎？</p>`,save),0);
+    return;
+   }
+   return save();
   });
+  $('#t').onchange=()=>{const v=$('#t').value;$('#p').value=FREE.includes(v)?0:(C.fees[0]??0)};
   if($('#np'))$('#np').onclick=()=>payForm(m,'已入帳');
   if($('#ob'))$('#ob').onclick=()=>isOff(m)?actions.restore(m.id):modal(`<p>停用「${esc(key(m))}」？繳費與出缺席紀錄會保留，之後可以復原。</p>`,()=>setOff(m.id,true));
  }
