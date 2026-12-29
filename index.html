@@ -61,6 +61,14 @@ nav button.cur svg{animation:pop .35s}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,8px);background:var(--ink);color:#fff;border-radius:99px;padding:8px 18px;width:max-content;max-width:90vw;opacity:0;pointer-events:none;transition:.25s}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){button,#toast{transition:none}nav button.cur svg{animation:none}}
+/* 表格 */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px;margin:6px 0}
+.tiles div{background:var(--pale);border-radius:10px;padding:4px 10px}.tiles b{display:block;font-size:16px}
+.wrap{overflow:auto;max-height:70vh;background:#fff;border:2px solid var(--ink);border-radius:10px;margin:8px 0}
+table{border-collapse:collapse;width:100%}th,td{white-space:nowrap;overflow-wrap:normal;padding:6px 10px;border:1px solid var(--blue);text-align:left}
+th{position:sticky;top:0;background:var(--pale);padding:0}th button,body.admin th button{width:100%;background:none;border-radius:0;white-space:nowrap;overflow-wrap:normal}
+td.num{text-align:right}tbody tr[data-a]{cursor:pointer}tbody tr[data-a]:active{background:var(--bg)}
+@media(hover:hover){tbody tr[data-a]:hover{background:var(--bg)}}
 </style>
 </head>
 <body>
@@ -210,11 +218,7 @@ function rollView(){
  if(!s)return head+'<p>請先新增團練</p>';
  return head+`<label>團練場次<select data-f="pick">${opts(list.map(x=>[x.id,x.date+' '+x.part]),pick)}</select></label><div class="grid">`+inPart(s).map(m=>{const r=rec(s,m);return`<div class="card" data-roll="${m.id}"><b>${esc(key(m))}</b><div class="row"><select class="grow" aria-label="出缺席">${opts(['出席',...C.leave,'缺席'],r?.status||'出席')}</select><input class="grow" type="time" aria-label="晚到或早退時間" value="${r?.eta||''}"></div></div>`}).join('')+'</div>'+btn('saveRoll','save','儲存點名','go');
 }
-function rosterView(){
- const head=`<div class="row">${btn('sub2','users','團員名冊','grow '+(sub2==='list'?'on':''),'list')}${btn('sub2','receipt','帳務核銷','grow '+(sub2==='acct'?'on':''),'acct')}</div>`;
- if(sub2==='acct')return head+acctView();
- return head+btn('member','user-plus','新增團員','go')+`<div class="row">${btn('tpl','download','下載名冊範本','grow','members')}${btn('imp','upload','匯入名冊','grow','members')}</div>`+btn('prev','copy-plus','從上一場匯入名單')+'<h2>團員名冊</h2><div class="grid">'+(members().map(m=>`<div class="card"><p><b>${esc(key(m))}</b><br>${esc(m.note)}<br>${FREE.includes(m.note)?'免繳費':`應繳 $${m.fee}，已入帳 $${paidOf(m)}`}</p>${btn('member','pencil','編輯','',m.id)}</div>`).join('')||'<p>尚無團員</p>')+'</div>';
-}
+function rosterView(){return dataView()}
 
 function render(){
  if(!db.concerts.some(c=>c.id===cid))cid=(db.concerts.find(c=>c.status==='進行中')||db.concerts[0])?.id||'';
@@ -236,18 +240,43 @@ const paidOf=m=>m.paid+total(m,'已入帳'), pending=m=>total(m,'審核中');
 const owe=m=>FREE.includes(m.note)?0:Math.max(m.fee-paidOf(m),0);
 const dup=(l,p)=>p.last5&&l.some(x=>x.status!=='退回'&&x.last5===p.last5&&x.date===p.date&&x.amount===p.amount);
 const mkPay=(m,date,amount,last5,method,status)=>({id:uid(),concert_id:cid,member_id:m.id,date,amount,last5,method,status});
-function payCard(p){
- const m=members().find(x=>x.id===p.member_id);
- return`<div class="card"><p><b>${m?esc(key(m)):''}</b><br>${p.date}　<b class="big">$${p.amount}</b><br>${esc(p.method)}　${esc(p.last5)}　${p.status}</p><div class="row">${p.status==='審核中'?btn('approve','check','確認入帳','go grow',p.id):''}${p.status!=='退回'?btn('reject','undo-2',p.status==='審核中'?'退回':'撤銷入帳','grow',p.id):''}</div></div>`;
+const COLS={fee:['樂器','姓名','身分','應繳','已繳','尚欠','狀態'],pay:['日期','樂器','姓名','金額','方式','後五碼','狀態']};
+let srt={k:'樂器',d:1},fi='',fs='',fm='';
+const kind=()=>sub2==='acct'?'pay':'fee', cash=n=>'$'+n.toLocaleString('en-US');
+const feeState=m=>FREE.includes(m.note)?'免繳費':!owe(m)?'已繳清':pending(m)?'審核中':paidOf(m)?'部分繳費':'未繳費';
+// 舊版手動入帳金額，補填日期與方式前列為未分類
+const pays=()=>[...mine('reports'),...members().filter(m=>m.paid>0).map(m=>({id:'old:'+m.id,member_id:m.id,date:'',amount:m.paid,method:'未分類',last5:'',status:'已入帳',old:true}))];
+function rows(){
+ let l=kind()==='fee'?members().map(m=>({id:m.id,v:[m.instrument,m.name,m.note,FREE.includes(m.note)?0:m.fee,paidOf(m),owe(m),feeState(m)]})):
+  pays().map(p=>{const m=members().find(x=>x.id===p.member_id)||{};return{id:p.id,v:[p.date,m.instrument||'',m.name||'',p.amount,p.method,p.last5||'',p.status]}});
+ const c=COLS[kind()],at=n=>c.indexOf(n),k=Math.max(at(srt.k),0);
+ l=l.filter(x=>(!fi||x.v[at('樂器')]===fi)&&(!fs||x.v[6]===fs)&&(!q||x.v[at('姓名')].includes(q)||(kind()==='pay'&&x.v[5].includes(q)))&&
+  (kind()==='fee'||!fm||(fm==='自訂'?!['匯款','現金','未分類'].includes(x.v[4]):x.v[4]===fm)));
+ return l.sort((a,b)=>{const x=a.v[k],y=b.v[k];return srt.d*(c[k]==='樂器'?INST.indexOf(x)-INST.indexOf(y):typeof x==='number'?x-y:x.localeCompare(y,'zh-Hant'))});
 }
-function acctView(){
- const all=mine('reports'),wait=all.filter(p=>p.status==='審核中'),list=all.filter(p=>q?p.last5.includes(q):p.status!=='審核中');
- return`${btn('addPay','plus','新增收款','go')}<h2>待審核回報</h2><div class="grid">${wait.map(payCard).join('')||'<p>目前沒有待審核款項</p>'}</div><h2>帳務總表</h2><label>匯款後五碼反查<input id="q" inputmode="numeric" maxlength="5" value="${esc(q)}"></label><div class="grid">${list.map(payCard).join('')||'<p>查無紀錄</p>'}</div><div class="row">${btn('tpl','download','下載帳務範本','grow','reports')}${btn('imp','upload','匯入帳務','grow','reports')}</div>${btn('dun','copy','複製催繳名單','go')}`;
+const tiles=l=>`<div class="tiles">${l.map(([t,n])=>`<div>${esc(t)}<b>${cash(n)}</b></div>`).join('')}</div>`;
+const sumBy=(l,f)=>l.reduce((n,x)=>n+f(x),0);
+function overview(){
+ const ms=members(),paid=pays().filter(p=>p.status==='已入帳');
+ const names=[...new Set(['匯款','現金',...paid.map(p=>p.method)])];
+ return tiles([['應收',sumBy(ms,m=>FREE.includes(m.note)?0:m.fee)],['已收',sumBy(ms,paidOf)],['尚欠',sumBy(ms,owe)],['審核中',sumBy(ms,pending)]])+tiles(names.map(n=>[n,sumBy(paid.filter(p=>p.method===n),p=>p.amount)]));
 }
-function sumView(){
- const ms=members(),kind=m=>FREE.includes(m.note)?'免繳費':!owe(m)?'已結清':pending(m)?'審核中':paidOf(m)?'尚欠款':'未繳費';
- return`<div class="card"><p>總實收金額</p><p class="big">$${ms.reduce((n,m)=>n+paidOf(m),0)}</p></div>`+['已結清','免繳費','審核中','尚欠款','未繳費'].map(k=>{const l=ms.filter(m=>kind(m)===k);return`<div class="card"><p class="big">${k} ${l.length} 人</p>${l.map(m=>`<p>${esc(key(m))}${owe(m)?`　尚欠 $${owe(m)}`:''}</p>`).join('')}</div>`}).join('');
+function tableHtml(){
+ const l=rows(),c=COLS[kind()],edit=role==='a',money=['應繳','已繳','尚欠','金額'];
+ const got=st=>sumBy(l.filter(x=>x.v[6]===st),x=>x.v[3]);
+ return`<p><b>目前篩選合計（${l.length} 筆）</b></p>${tiles(kind()==='fee'?[['應繳',sumBy(l,x=>x.v[3])],['已繳',sumBy(l,x=>x.v[4])],['尚欠',sumBy(l,x=>x.v[5])]]:[['已入帳',got('已入帳')],['審核中',got('審核中')]])}
+ <div class="wrap"><table><thead><tr>${c.map(h=>`<th><button data-a="sort" data-v="${h}">${h}${srt.k===h?ic(srt.d>0?'arrow-up':'arrow-down'):''}</button></th>`).join('')}</tr></thead><tbody>${l.map(x=>`<tr ${edit?`data-a="${kind()==='fee'?'member':'editPay'}" data-v="${x.id}" tabindex="0"`:''}>${x.v.map((v,i)=>`<td class="${money.includes(c[i])?'num':''}">${money.includes(c[i])?cash(v):esc(v)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="7">沒有符合的資料</td></tr>'}</tbody></table></div>`;
 }
+function dataView(){
+ const fee=kind()==='fee',all=(t,l)=>[['',t],...l];
+ const sel=(f,t,l,v)=>`<select class="grow" data-f="${f}" aria-label="${t}">${opts(all(t,l),v)}</select>`;
+ return`<div class="row">${btn('sub2','users','團員團費','grow '+(fee?'on':''),'list')}${btn('sub2','receipt','收款明細','grow '+(fee?'':'on'),'acct')}</div>${overview()}
+ <input id="kw" type="search" placeholder="${fee?'搜尋姓名':'搜尋姓名或後五碼'}" value="${esc(q)}">
+ <div class="row">${sel('fi','全部樂器',INST,fi)}${sel('fs','全部狀態',fee?['已繳清','部分繳費','未繳費','審核中','免繳費']:['已入帳','審核中','退回'],fs)}${fee?'':sel('fm','全部方式',['匯款','現金',['自訂','自訂方式'],'未分類'],fm)}</div>
+ <div class="row">${role==='a'?(fee?btn('member','user-plus','新增團員','go')+btn('prev','copy-plus','匯入上場名單')+btn('tpl','download','名冊範本','','members')+btn('imp','upload','匯入名冊','','members'):btn('addPay','plus','新增收款','go')+btn('tpl','download','帳務範本','','reports')+btn('imp','upload','匯入帳務','','reports'))+btn('dun','copy','催繳名單'):''}${btn('export','file-spreadsheet','匯出 Excel')}</div>
+ <div id="tbl">${tableHtml()}</div>`;
+}
+const sumView=dataView;
 const HEAD={members:['樂器','姓名','應繳金額','身分備註'],reports:['樂器','姓名','日期','金額','後五碼','繳費方式']};
 const money=v=>/^\d+$/.test(v)?+v:NaN;
 const validDate=v=>/^\d{4}-\d\d-\d\d$/.test(v)&&!isNaN(Date.parse(v))&&new Date(v).toISOString().startsWith(v);
@@ -283,7 +312,6 @@ async function importCSV(table,file){
  if(!rows.length)return info('檔案沒有資料');
  modal(`<h2>匯入 ${rows.length} 筆</h2>${rows.map(x=>{const m=table==='members'?x:members().find(m=>m.id===x.member_id);return`<p>${esc(key(m))}　$${table==='members'?x.fee:x.amount}</p>`}).join('')}`,()=>put(table,rows));
 }
-const setPay=(id,status)=>{const p=mine('reports').find(x=>x.id===id);modal(`<p class="big">${status==='已入帳'?'確認入帳':'退回此款項'} $${p.amount}？</p>`,()=>put('reports',[{...p,status}]))};
 
 let fTea='',fMon='';
 async function addLog(t,rows){
@@ -324,18 +352,23 @@ function setView(){
 }
 function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv'}));a.download=name;a.click()}
 
-function payForm(member,status){
+function payForm(member,status,old){
  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
  const methods=[...new Set(['匯款','現金',...C.methods]),'自訂'];
- modal(`${member?`<h2>${esc(key(member))}</h2>`:`<label>團員<select id="m">${opts(members().map(m=>[m.id,key(m)]))}</select></label>`}<label>繳費方式<select id="w">${opts(methods,'匯款')}</select></label><label id="ow" style="display:none">自訂方式<input id="o" maxlength="20"></label><label>日期<input id="d" type="date" value="${today}"></label><label>金額<input id="a" type="number" min="1" value="${member?owe(member)-pending(member):''}"></label><label id="lw">匯款後五碼<input id="l" inputmode="numeric" maxlength="5"></label><p id="err"></p>`,()=>{
+ const known=old&&methods.includes(old.method),cur=!old?'匯款':old.old?'':known?old.method:'自訂';
+ const amount=old?old.amount:member?owe(member)-pending(member):'';
+ modal(`${member?`<h2>${esc(key(member))}</h2>`:`<label>團員<select id="m">${opts(members().map(m=>[m.id,key(m)]))}</select></label>`}<label>繳費方式<select id="w">${opts(old?.old?[['','請選擇'],...methods]:methods,cur)}</select></label><label id="ow">自訂方式<input id="o" maxlength="20" value="${cur==='自訂'?esc(old.method):''}"></label><label>日期<input id="d" type="date" value="${old?old.date:today}"></label><label>金額<input id="a" type="number" min="1" value="${amount}"></label><label id="lw">匯款後五碼<input id="l" inputmode="numeric" maxlength="5" value="${esc(old?.last5||'')}"></label>${old&&!old.old?`<label>狀態<select id="st">${opts(['審核中','已入帳','退回'],old.status)}</select></label>`:''}<p id="err"></p>`,async()=>{
   const m=member||members().find(x=>x.id===$('#m').value),w=$('#w').value;
   const method=w==='自訂'?$('#o').value.trim():w;
-  const p=mkPay(m,$('#d').value,money($('#a').value),w==='匯款'?$('#l').value.trim():'',method,status);
-  const e=!method?'請填寫繳費方式':!validDate(p.date)?'請填寫日期':!(p.amount>0)?'請填寫金額':w==='匯款'&&!/^\d{5}$/.test(p.last5)?'後五碼須為 5 位數字':dup(mine('reports'),p)?'此筆款項已登錄過':'';
+  const p=mkPay(m,$('#d').value,money($('#a').value),w==='匯款'?$('#l').value.trim():'',method,$('#st')?.value||status);
+  if(old&&!old.old)p.id=old.id;
+  const e=!method?'請選擇繳費方式':!validDate(p.date)?'請填寫日期':!(p.amount>0)?'請填寫金額':w==='匯款'&&!/^\d{5}$/.test(p.last5)?'後五碼須為 5 位數字':p.status!=='退回'&&dup(mine('reports').filter(x=>x.id!==p.id),p)?'此筆款項已登錄過':'';
   if(e){$('#err').textContent=e;return false}
-  return put('reports',[p]);
+  if(!await put('reports',[p]))return false;
+  if(old?.old)return put('members',[{...m,paid:0}]);
  });
- $('#w').onchange=e=>{$('#ow').style.display=e.target.value==='自訂'?'':'none';$('#lw').style.display=e.target.value==='匯款'?'':'none'};
+ const show=()=>{const w=$('#w').value;$('#ow').style.display=w==='自訂'?'':'none';$('#lw').style.display=w==='匯款'?'':'none'};
+ $('#w').onchange=show;show();
 }
 
 const actions={
@@ -402,8 +435,13 @@ const actions={
   });
  },
  backup(){download('系統設定.csv','類別,內容\r\n'+[...Object.entries(LISTS).flatMap(([k,t])=>(k==='notes'?C.notes.map(x=>x.n+(x.free?'（免繳）':'')):k==='parts'?Object.entries(PARTS).map(([p,l])=>p+'：'+l.join('、')):C[k]).map(x=>`${t},"${String(x).replace(/"/g,'""')}"`)),`匯款銀行,"${BANK.bank}"`,`匯款戶名,"${BANK.holder}"`,`匯款帳號,="${BANK.no}"`].join('\r\n'))},
- approve(id){setPay(id,'已入帳')},
- reject(id){setPay(id,'退回')},
+ editPay(id){const p=pays().find(x=>x.id===id),m=members().find(x=>x.id===p.member_id);payForm(m,p.status,p)},
+ sort(h){srt={k:h,d:srt.k===h?-srt.d:1};$('#tbl').innerHTML=tableHtml();lucide.createIcons()},
+ export(){
+  const wb=XLSX.utils.book_new(),n=kind()==='fee'?'團員團費':'收款明細';
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([COLS[kind()],...rows().map(x=>x.v)]),n);
+  XLSX.writeFile(wb,concert().name+n+'.xlsx');
+ },
  report(id){payForm(members().find(x=>x.id===id),'審核中')},
  addPay(){members().length?payForm(null,'已入帳'):info('請先新增團員')},
  tpl(t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+HEAD[t].join(',')+'\r\n'],{type:'text/csv'}));a.download=(t==='members'?'團員名冊':'帳務')+'範本.csv';a.click()},
@@ -415,7 +453,7 @@ const actions={
  },
  tab(v){if(v==='key')return password('123456','v','att');if(v==='out'){role='m';tab='leave'}else tab=v;render()},
  sub(v){sub=v;render()},
- sub2(v){sub2=v;render()},
+ sub2(v){sub2=v;fs='';fm='';q='';srt={k:v==='acct'?'日期':'樂器',d:v==='acct'?-1:1};render()},
  addFam(){fam.push('');render()},
  delFam(v){fam.splice(+v,1);keep('gfam',fam);render()},
  async copy(v){try{await navigator.clipboard.writeText(v);toast('已複製')}catch{modal(`<p style="white-space:pre-line">${esc(v)}</p>`)}},
@@ -446,17 +484,18 @@ const actions={
  member(id){
   const m=members().find(x=>x.id===id)||{id:uid(),concert_id:cid,name:'',instrument:INST[0],note:NOTES[0],fee:5600,paid:0};
   const plan=C.fees.includes(m.fee)?m.fee:'自訂';
-  modal(`<label>樂器<select id="i">${opts(INST,m.instrument)}</select></label><label>姓名<input id="n" value="${esc(m.name)}"></label><label>身分備註<select id="t">${opts(NOTES,m.note)}</select></label><label>應繳方案<select id="p">${opts([...C.fees,'自訂'],plan)}</select></label><label>自訂金額（選自訂時填寫）<input id="c" type="number" min="0" value="${m.fee}"></label><label>手動入帳金額（不含下方帳務紀錄）<input id="q" type="number" min="0" value="${m.paid}"></label>`,async()=>{
+  modal(`<label>樂器<select id="i">${opts(INST,m.instrument)}</select></label><label>姓名<input id="n" value="${esc(m.name)}"></label><label>身分備註<select id="t">${opts(NOTES,m.note)}</select></label><label>應繳方案<select id="p">${opts([...C.fees,'自訂'],plan)}</select></label><label>自訂金額（選自訂時填寫）<input id="c" type="number" min="0" value="${m.fee}"></label>${members().some(x=>x.id===m.id)?`<button id="np">${ic('plus')}新增收款</button>`:''}`,async()=>{
    const name=$('#n').value.trim(),instrument=$('#i').value,note=$('#t').value;
    if(!name||members().some(x=>x.id!==m.id&&x.name===name&&x.instrument===instrument)){$('#n').value='';$('#n').placeholder='請填寫不重複的姓名';return false}
    const fee=FREE.includes(note)?0:+($('#p').value==='自訂'?$('#c').value:$('#p').value);
-   return put('members',[{...m,name,instrument,note,fee,paid:Math.max(+$('#q').value,0)}]);
+   return put('members',[{...m,name,instrument,note,fee}]);
   });
+  if($('#np'))$('#np').onclick=()=>payForm(m,'已入帳');
  }
 };
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&concert()){
- if(concert().status!=='進行中'&&['addPay','saveRoll','session','member','lesson','fromSession','prev','report','approve','reject','imp'].includes(b.dataset.a))return info(cid?'已歸檔專案僅供查看':'請先到系統設定建立音樂會專案');
+ if(concert().status!=='進行中'&&['editPay','addPay','saveRoll','session','member','lesson','fromSession','prev','report','approve','reject','imp'].includes(b.dataset.a))return info(cid?'已歸檔專案僅供查看':'請先到系統設定建立音樂會專案');
  actions[b.dataset.a](b.dataset.v)}});
 document.addEventListener('change',e=>{
  const t=e.target,d=t.dataset;
@@ -464,13 +503,15 @@ document.addEventListener('change',e=>{
  else if(d.fam){fam[d.fam]=t.value;fam=[...new Set(fam.filter(Boolean))];keep('gfam',fam)}
  else if(d.sel){t.checked?sel.add(d.sel):sel.delete(d.sel);return}
  else if(d.off){t.checked?off.delete(d.off):off.add(d.off);return}
- else if(t.id==='q')q=t.value.trim();
  else if(d.d){draft[d.d]=t.value;if(d.d==='eta')return}
+ else if(d.f==='fi')fi=t.value;else if(d.f==='fs')fs=t.value;else if(d.f==='fm')fm=t.value;
  else if(d.f==='teacher')fTea=t.value;else if(d.f==='month')fMon=t.value;
  else if(d.f==='date')fDate=t.value;else if(d.f==='part')fPart=t.value;else if(d.f==='pick')pick=t.value;
  else return;
  render();
 });
+document.addEventListener('input',e=>{if(e.target.id==='kw'){q=e.target.value.trim();$('#tbl').innerHTML=tableHtml();lucide.createIcons()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr[data-a]'))e.target.click()});
 $('#lock').onclick=()=>password('654321','a','roll');
 $('#top').onclick=()=>scrollTo({top:0,behavior:'smooth'});
 addEventListener('scroll',()=>$('#top').classList.toggle('show',scrollY>200));
