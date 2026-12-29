@@ -298,7 +298,7 @@ const sumBy=(l,f)=>l.reduce((n,x)=>n+f(x),0);
 function overview(){
  const ms=members(),paid=pays().filter(p=>p.status==='已入帳');
  const names=[...new Set(['匯款','現金',...paid.map(p=>p.method)])];
- return tiles([['應收',sumBy(ms,due)],['已收',sumBy(ms,paidOf)],...(role==='a'||sumBy(ms.filter(isOff),paidOf)>0?[['其中停用者已收',sumBy(ms.filter(isOff),paidOf)]]:[]),['尚欠',sumBy(ms,owe)],['審核中',sumBy(ms,pending)]])+tiles(names.map(n=>[n,sumBy(paid.filter(p=>p.method===n),p=>p.amount)]));
+ return tiles([['應收',sumBy(ms,due)],['已收',sumBy(ms,paidOf)],...(role==='a'||sumBy(ms.filter(isOff),paidOf)>0?[['本季無演出者收款',sumBy(ms.filter(isOff),paidOf)]]:[]),['尚欠',sumBy(ms,owe)],['審核中',sumBy(ms,pending)]])+tiles(names.map(n=>[n,sumBy(paid.filter(p=>p.method===n),p=>p.amount)]));
 }
 function tableHtml(){
  const l=rows(),c=COLS[kind()],edit=role==='a',money=['應繳','已繳','尚欠','金額'],batch=edit&&kind()==='pay';
